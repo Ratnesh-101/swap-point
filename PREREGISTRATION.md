@@ -17,3 +17,13 @@
 **Disclosure.** Before these definitions were fixed, match and decision-point counts were computed, and a logistic win-probability baseline was fitted to real results including 2023 onwards as a noise check. No swap gains had been computed.
 
 **No changes.** Thresholds and definitions do not change after any result is seen. A failed gate is reported as failed, and work stops for the owner's approval.
+
+## Clarifications, fixed 2026-12-22 before any model code
+
+- **Replacement:** the player not yet batted, already in the side at the decision (including substitutes already brought on), with the highest shrunk run-scoring effect from training seasons. Later batters follow their average batting position in the training seasons.
+- **Swap:** a retirement that costs a wicket. Both "swap now" and "keep" may swap at the start of any later over, including over 20.
+- **Held-out season effect:** mean of the nearest earlier and nearest later training seasons, or the single neighbour at either end.
+- **Ties:** scored as half a win.
+- **False claim:** a claimed gain in an innings whose true gain is 0 or less at every decision point. True gain uses only information visible at the decision.
+- **Model settings:** balls-faced groups starting at 0, 5, 10, 20 and 30; required rate linear and squared, capped at 36; batter and match effects shrunk with 100 and 60 balls; L2 penalty C=1; training on all second-innings legal balls.
+- **Computation:** 4,000 paired simulations per bootstrap refit; the swap policy of the main fit is reused in the refits; only points with a gain of 2+ points are bootstrapped (others cannot count). Gate A scores the never-swap win probability against an unpenalised logistic baseline.
