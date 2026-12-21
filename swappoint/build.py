@@ -1,5 +1,7 @@
 """Build the second-innings delivery table from raw match JSON files."""
 
+import gzip
+import io
 from pathlib import Path
 
 import pandas as pd
@@ -132,10 +134,19 @@ def chase_rows(match: dict) -> list[dict]:
 
 
 def build(raw_dir: str = "data/raw", out_path: str = "data/processed/deliveries.csv.gz") -> pd.DataFrame:
+    raw = Path(raw_dir)
+    if not raw.exists():
+        raise FileNotFoundError(f"raw_dir does not exist: {raw_dir}")
+    if not raw.is_dir():
+        raise FileNotFoundError(f"raw_dir is not a directory: {raw_dir}")
+    paths = sorted(raw.glob("*.json"))
+    if not paths:
+        raise FileNotFoundError(f"no *.json files found in raw_dir: {raw_dir}")
+
     rows: list[dict] = []
     included = 0
     excluded = 0
-    for path in sorted(Path(raw_dir).glob("*.json")):
+    for path in paths:
         match = load.load_match(path)
         if load.exclusion_reason(match) is not None:
             excluded += 1
@@ -150,7 +161,10 @@ def build(raw_dir: str = "data/raw", out_path: str = "data/processed/deliveries.
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(out, index=False, compression="gzip")
+    # mtime=0 pins the gzip header timestamp so identical inputs yield identical bytes.
+    with gzip.GzipFile(out, "wb", mtime=0) as gz:
+        with io.TextIOWrapper(gz, encoding="utf-8", newline="") as text:
+            frame.to_csv(text, index=False, lineterminator="\n")
 
     frame.attrs["matches_included"] = included
     frame.attrs["matches_excluded"] = excluded

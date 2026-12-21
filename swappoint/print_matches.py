@@ -26,14 +26,50 @@ def _has_retired_out(match: dict) -> bool:
     return False
 
 
+def _is_legal(delivery: dict) -> bool:
+    extras = delivery.get("extras") or {}
+    return "wides" not in extras and "noballs" not in extras
+
+
+def _over_legal_count(over: dict) -> int:
+    return sum(1 for d in over.get("deliveries", []) if _is_legal(d))
+
+
+def _miscounted_overs(overs: list[dict]) -> dict[str, dict]:
+    # Overs recorded with more than six legal deliveries.
+    counts: dict[str, dict] = {}
+    for idx, over in enumerate(overs):
+        legal = _over_legal_count(over)
+        if legal > 6:
+            counts[str(over.get("over", idx))] = {"balls": legal}
+    return counts
+
+
+def _overs_text(innings: dict) -> str:
+    overs = innings.get("overs") or []
+    if not overs:
+        return "0.0"
+    miscounted_overs = _miscounted_overs(overs)
+    last_over = overs[-1]
+    last_legal = _over_legal_count(last_over)
+    miscounted = miscounted_overs.get(str(last_over.get("over", len(overs) - 1)))
+    completed_target = int(miscounted["balls"]) if miscounted and "balls" in miscounted else 6
+    if last_legal >= completed_target:
+        completed_overs, balls = len(overs), 0
+    else:
+        completed_overs, balls = len(overs) - 1, last_legal
+    return f"{completed_overs}.{balls}"
+
+
 def _innings_stats(innings: dict) -> tuple[int, int, int]:
     total = wickets = legal = 0
     for d in _flat_deliveries(innings):
         total += d["runs"]["total"]
-        extras = d.get("extras") or {}
-        if "wides" not in extras and "noballs" not in extras:
+        if _is_legal(d):
             legal += 1
         wickets += sum(1 for w in d.get("wickets") or [] if w.get("kind") != "retired hurt")
+    penalty = innings.get("penalty_runs") or {}
+    total += sum(int(v) for v in penalty.values())
     return total, wickets, legal
 
 
@@ -144,8 +180,8 @@ def _print_match(rec: dict) -> None:
     print(f"=== {rec['date']}  {info.get('venue', 'unknown venue')}  [{rec['match_id']}] ===")
     innings_list = _regular_innings(match)[:2]
     for i, innings in enumerate(innings_list, 1):
-        total, wickets, legal = _innings_stats(innings)
-        print(f"Innings {i}: {innings.get('team', 'unknown')} {total}/{wickets} ({legal // 6}.{legal % 6})")
+        total, wickets, _ = _innings_stats(innings)
+        print(f"Innings {i}: {innings.get('team', 'unknown')} {total}/{wickets} ({_overs_text(innings)})")
     print(f"Result: {_result_text(info.get('outcome') or {})}")
     if len(innings_list) >= 2:
         print("Chase batters:")
@@ -161,9 +197,16 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--raw-dir", default="data/raw")
     args = parser.parse_args(argv)
 
+    raw_dir = Path(args.raw_dir)
+    if not raw_dir.is_dir():
+        raise FileNotFoundError(f"raw directory not found or not a directory: {raw_dir}")
+    paths = sorted(raw_dir.glob("*.json"))
+    if not paths:
+        raise FileNotFoundError(f"no .json files found in raw directory: {raw_dir}")
+
     included: list[dict] = []
     excluded: Counter[str] = Counter()
-    for path in sorted(Path(args.raw_dir).glob("*.json")):
+    for path in paths:
         match = load_match(path)
         reason = exclusion_reason(match)
         if reason:
