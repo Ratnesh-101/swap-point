@@ -70,6 +70,26 @@ All tests should pass.
 python -m swappoint.print_matches
 ```
 
+## Run the Phase 3 gate & null pipeline
+
+Quick smoke run (2 seasons, 500 sims, 3 boots; outputs under `data/out/quick`, stamped `NOT A GATE RESULT`):
+
+```bash
+python -m swappoint.run --stage gate --quick
+python -m swappoint.run --stage null --quick
+```
+
+Full stages (outputs under `data/out/full` and `data/out/report.md`):
+
+```bash
+python -m swappoint.run --stage gate
+python -m swappoint.run --stage null
+python -m swappoint.run --stage sensitivity
+python -m swappoint.run --stage report
+```
+
+Parallel workers are selected with `--jobs` (default `1`, max `3`). `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` are set automatically, and runs are resumable per season/rep, so an interrupted run can be resumed by re-running the same command.
+
 ## Data source and license
 
 Data source: [Cricsheet](https://cricsheet.org/), licensed under the
