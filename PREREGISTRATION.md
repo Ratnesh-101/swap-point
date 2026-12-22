@@ -27,3 +27,4 @@
 - **False claim:** a claimed gain in an innings whose true gain is 0 or less at every decision point. True gain uses only information visible at the decision.
 - **Model settings:** balls-faced groups starting at 0, 5, 10, 20 and 30; required rate linear and squared, capped at 36; batter and match effects shrunk with 100 and 60 balls; L2 penalty C=1; training on all second-innings legal balls.
 - **Computation:** 4,000 paired simulations per bootstrap refit; the swap policy of the main fit is reused in the refits; only points with a gain of 2+ points are bootstrapped (others cannot count). Gate A scores the never-swap win probability against an unpenalised logistic baseline.
+- **Fixed before any gain was computed (second round):** players already substituted out cannot be the replacement; bootstrap refits keep the main fit's replacement and batting order; each simulated null match draws its own match effect from the fitted prior.
