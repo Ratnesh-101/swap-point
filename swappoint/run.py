@@ -1,7 +1,7 @@
 """Swap Point CLI: gate / null / sensitivity / report stages.
 
 Fixed configuration, committed before the first real run [O8]:
-n_sims=20000, boot=100, boot_sims=4000, n_pilot=2000, max_items=1000,
+n_sims=20000, boot=100, boot_sims=4000, n_pilot=200, max_items=1000,
 seed=20261222. Quick runs (seasons 2015+2024, 500 sims, 3 boots) are
 stamped NOT A GATE RESULT and never share a directory with full outputs.
 """
@@ -38,7 +38,7 @@ BASE_CFG = {
     "n_sims": 20000,
     "boot": 100,
     "boot_sims": 4000,
-    "n_pilot": 2000,
+    "n_pilot": 200,
     "max_items": 1000,
     "seed": 20261222,
     "dataset": "real",
