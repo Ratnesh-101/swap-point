@@ -1,7 +1,9 @@
 """Swap-point evaluation gates (SP2c).
 
 Gate A: innings-weighted Brier skill vs. baseline plus calibration checks,
-overall and on the post-2023 slice (with a bootstrap SE for cal5).
+overall and on the post-2023 slice (with a bootstrap SE for cal5). Per
+PREREGISTRATION.md, all seasons pooled decide; 2023 onwards is reported with
+its noise level and has no separate pass mark.
 Gate B: real per-match flag rate versus pooled null flag rates restricted
 to true-nonpositive innings.
 """
@@ -112,16 +114,25 @@ def _gate_metrics(
 
 
 def _gate_a_post2023(df: pd.DataFrame) -> dict | None:
-    """Gate A restricted to season >= 2023, plus bootstrap SE of cal5."""
+    """Gate A restricted to season >= 2023, plus bootstrap SE of cal5.
+
+    Per PREREGISTRATION.md, this slice is reported with its noise level and
+    has no separate pass mark, so no 'pass' key is returned here.
+    """
     sub = df[df['season'] >= 2023]
     if sub.empty:
         return None
     p_model = sub['p_model'].to_numpy(dtype=float)
     p_base = sub['p_base'].to_numpy(dtype=float)
     won = sub['won'].to_numpy(dtype=float)
-    result = _gate_metrics(p_model, p_base, won, innings_weights(sub['match_id']))
-    result['cal5_se'] = _bootstrap_cal5_se(sub)
-    return result
+    w = innings_weights(sub['match_id'])
+    return {
+        'brier_model': brier(p_model, won, w),
+        'brier_base': brier(p_base, won, w),
+        'cal5': calibration_error(p_model, won, w, bins=5),
+        'cal10': calibration_error(p_model, won, w, bins=10),
+        'cal5_se': _bootstrap_cal5_se(sub),
+    }
 
 
 def _bootstrap_cal5_se(sub: pd.DataFrame, n_boot: int = 1000) -> float:
@@ -129,6 +140,7 @@ def _bootstrap_cal5_se(sub: pd.DataFrame, n_boot: int = 1000) -> float:
     ids = sub['match_id'].to_numpy()
     p_model = sub['p_model'].to_numpy(dtype=float)
     won = sub['won'].to_numpy(dtype=float)
+    w = innings_weights(ids)
     uniq, inverse = np.unique(ids, return_inverse=True)
     rows_of = [np.flatnonzero(inverse == u) for u in range(uniq.size)]
 
@@ -137,9 +149,7 @@ def _bootstrap_cal5_se(sub: pd.DataFrame, n_boot: int = 1000) -> float:
     for i in range(n_boot):
         picks = rng.integers(0, uniq.size, size=uniq.size)
         rows = np.concatenate([rows_of[j] for j in picks])
-        draws[i] = calibration_error(
-            p_model[rows], won[rows], innings_weights(ids[rows]), bins=5
-        )
+        draws[i] = calibration_error(p_model[rows], won[rows], w[rows], bins=5)
     return float(np.std(draws))
 
 

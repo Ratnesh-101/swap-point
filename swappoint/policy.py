@@ -92,9 +92,18 @@ class Policy:
         return out
 
 
-def fit_policy(m, items, seed, n_pilot: int) -> Policy:
+def fit_policy(m, items, seed, n_pilot: int, max_items: int = 1000) -> Policy:
     pol = Policy()
     base = _base_seed(seed)
+    if max_items is not None:
+        max_items = int(max_items)
+        if max_items <= 0:
+            items = []
+        elif len(items) > max_items:
+            # seeded subsample (phase tag 0)
+            rng_sub = np.random.default_rng(_base_seed(seed) + (0,))
+            idx = np.sort(rng_sub.choice(len(items), size=max_items, replace=False))
+            items = [items[int(i)] for i in idx]
     for over in range(20, 11, -1):
         xs: list[np.ndarray] = []
         ys: list[np.ndarray] = []
@@ -110,9 +119,14 @@ def fit_policy(m, items, seed, n_pilot: int) -> Policy:
             match_eff = simulate.match_draws(st + (1,), ctx, n)
             rng = np.random.default_rng(st + (2,))
             q = len(ctx['order'])
+            # advance through real over chunks of p_bl until the target over boundary
             pos = 0
-            for _ in range(int(point['over']), over):
-                count = max(0, min(6, p_bl - pos))
+            while pos < p_bl:
+                rem = p_bl - pos
+                cur_over = int(np.clip(20 - (rem - 1) // 6, 1, 20))
+                if cur_over >= over:
+                    break
+                count = rem % 6 or min(6, rem)
                 slot = eligible_slot(state)
                 msk = (
                     (rng.random(n) < 0.5)
@@ -127,6 +141,12 @@ def fit_policy(m, items, seed, n_pilot: int) -> Policy:
                     m, ctx, point, state, u[:, pos:pos + count], match_eff
                 )
                 pos += count
+            if pos >= p_bl:
+                continue
+            rem = p_bl - pos
+            cur_over = int(np.clip(20 - (rem - 1) // 6, 1, 20))
+            if cur_over != over:
+                continue
             slot = eligible_slot(state)
             live = (
                 (slot >= 0)
@@ -139,10 +159,10 @@ def fit_policy(m, items, seed, n_pilot: int) -> Policy:
             swapped = simulate.swap(state, ctx, live, slot)
             kept = state
             arm_pos = pos
-            for o in range(over, 21):
-                count = max(0, min(6, p_bl - arm_pos))
-                uo = u[:, arm_pos:arm_pos + count]
-                if o > over:
+            while arm_pos < p_bl:
+                rem = p_bl - arm_pos
+                count = rem % 6 or min(6, rem)
+                if arm_pos > pos:
                     d = pol.decide(ctx, point, swapped, match_eff)
                     sl = eligible_slot(swapped)
                     msk = d & (sl >= 0)
@@ -154,6 +174,7 @@ def fit_policy(m, items, seed, n_pilot: int) -> Policy:
                     if msk.any():
                         kept = simulate.swap(kept, ctx, msk, sl)
                 # both arms share the same uo slice and match_eff (common random numbers)
+                uo = u[:, arm_pos:arm_pos + count]
                 swapped = simulate.play_over(m, ctx, point, swapped, uo, match_eff)
                 kept = simulate.play_over(m, ctx, point, kept, uo, match_eff)
                 arm_pos += count
@@ -199,10 +220,10 @@ def values(m, pol, ctx, point, n_sims, seed) -> dict:
     s_first = s0
     first_done = np.zeros(n, dtype=bool)
     pos = 0
-    for over in range(int(point['over']), 21):
-        count = max(0, min(6, p_bl - pos))
-        uo = u[:, pos:pos + count]
-        if over > int(point['over']):
+    while pos < p_bl:
+        rem = p_bl - pos
+        count = rem % 6 or min(6, rem)
+        if pos > 0:
             if pol is not None:
                 d = pol.decide(ctx, point, s_swap, match_eff)
                 sl = eligible_slot(s_swap)
@@ -219,6 +240,7 @@ def values(m, pol, ctx, point, n_sims, seed) -> dict:
             if msk.any():
                 s_first = simulate.swap(s_first, ctx, msk, sl)
                 first_done |= msk
+        uo = u[:, pos:pos + count]
         s_swap = simulate.play_over(m, ctx, point, s_swap, uo, match_eff)
         s_keep = simulate.play_over(m, ctx, point, s_keep, uo, match_eff)
         s_never = simulate.play_over(m, ctx, point, s_never, uo, match_eff)

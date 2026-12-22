@@ -431,7 +431,9 @@ def test_integer_match_weight_equals_row_duplication(toy_df):
     base = toy_df.loc[toy_df["season"] == 2009].reset_index(drop=True).copy()
     match_id = base["match_id"].iloc[0]
 
-    weighted = fit(base.copy(), seasons=[2009], match_weights={match_id: 2})
+    weights = {mid: 1.0 for mid in base["match_id"].unique()}
+    weights[match_id] = 2
+    weighted = fit(base.copy(), seasons=[2009], match_weights=weights)
     duplicated_df = pd.concat(
         [base, base.loc[base["match_id"] == match_id]],
         ignore_index=True,
@@ -450,10 +452,12 @@ def test_zero_weight_match_equals_dropping_match(toy_df):
     base = toy_df.loc[toy_df["season"] == 2009].reset_index(drop=True).copy()
     match_id = base["match_id"].iloc[0]
 
+    weights = {mid: 1.0 for mid in base["match_id"].unique()}
+    weights[match_id] = 0.0
     weighted = fit(
         base.copy(),
         seasons=[2009],
-        match_weights={match_id: 0.0},
+        match_weights=weights,
     )
     dropped_df = base.loc[base["match_id"] != match_id].reset_index(drop=True)
     dropped = fit(dropped_df, seasons=[2009])

@@ -199,7 +199,8 @@ def test_gate_a_post2023_block_present_with_recent_seasons():
     out = gate.gate_a(df)
     post = out["post2023"]
     assert isinstance(post, dict)
-    for key in ("brier_model", "brier_base", "cal5", "cal10", "pass", "cal5_se"):
+    assert "pass" not in post
+    for key in ("brier_model", "brier_base", "cal5", "cal10", "cal5_se"):
         assert key in post
     cal5_se = float(post["cal5_se"])
     assert np.isfinite(cal5_se)

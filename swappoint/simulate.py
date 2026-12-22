@@ -626,7 +626,11 @@ def _play_over(
                 player_out=int(player_out[0]) if wicket else -1,
             )
 
-    _swap_strike(s, np.flatnonzero(_live(s)))
+        boundary_rows = np.flatnonzero(
+            _live(s) & ((s["balls_left"] % 6) == 0)
+        )
+        _swap_strike(s, boundary_rows)
+
     return s
 
 
@@ -694,6 +698,7 @@ def synthesize(
 
         striker = _player_index(info["striker"], players, 0)
         non_striker = _player_index(info["non_striker"], players, 1)
+        order = order[(order != striker) & (order != non_striker)]
         point = {
             "season": info["season"],
             "runs_needed": int(info["target"]),
@@ -705,8 +710,13 @@ def synthesize(
         }
         state = init_state(point, 1)
         ctx = {"order": order, "batter_eff": batter_eff}
-        match_eff = np.zeros((1, 2), dtype=np.float64)
         rng = np.random.default_rng(children[match_number])
+        mean, sd = m.match_effect(pd.DataFrame(columns=columns))
+        match_eff = (
+            np.asarray(mean, dtype=np.float64).reshape(1, 2)
+            + rng.standard_normal((1, 2))
+            * np.asarray(sd, dtype=np.float64).reshape(1, 2)
+        )
         random_deliveries = rng.random((120, 8), dtype=np.float32)
 
         records: list[dict] = []
@@ -754,6 +764,16 @@ def synthesize(
             if not legal:
                 extra_type = "no ball" if faced else "wide"
 
+            extra_runs = team_runs - runs_batter
+            is_wide = (not legal) and (faced == 0)
+            is_noball = (not legal) and (faced != 0)
+            wides = int(extra_runs) if is_wide else 0
+            noballs = int(max(extra_runs, 1)) if is_noball else 0
+            byes = int(extra_runs) if (legal and extra_runs > 0) else 0
+            legbyes = 0
+            penalty = 0
+            wicket_type = "caught" if wicket else ""
+
             row = {
                 "match_id": match_id,
                 "date": info.get("date", ""),
@@ -791,6 +811,11 @@ def synthesize(
                 "runs_extras": team_runs - runs_batter,
                 "extra_runs": team_runs - runs_batter,
                 "extras": team_runs - runs_batter,
+                "wides": wides,
+                "noballs": noballs,
+                "byes": byes,
+                "legbyes": legbyes,
+                "penalty": penalty,
                 "faced": faced,
                 "wicket": wicket,
                 "is_wicket": wicket,
@@ -803,7 +828,7 @@ def synthesize(
                 "is_wide": (not legal) and faced == 0,
                 "no_ball": (not legal) and faced != 0,
                 "noball": (not legal) and faced != 0,
-                "wicket_type": "",
+                "wicket_type": wicket_type,
                 "wicket_kind": "",
                 "dismissal": "",
                 "dot_runs": team_runs if legal and delivery_class == 0 else 0,

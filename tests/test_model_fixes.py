@@ -71,7 +71,7 @@ def test_match_effect_uses_batter_effect():
     # injected batter effect actually flows into match_effect.
     batter_col = 38 + len(model.train_seasons)
     batter_coeffs = np.array([-1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 0.0])
-    model.coef_[:, batter_col] = batter_coeffs
+    model.stage2_coef_[:, batter_col] = batter_coeffs
     model.batter["neg_batter"] = np.array([-0.8, 0.0])
 
     pre_neg = prepare(_df([_ball(striker="neg_batter")]))

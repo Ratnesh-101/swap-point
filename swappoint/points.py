@@ -27,7 +27,12 @@ _SQUAD_COLUMNS = [
     "sub_innings",
     "sub_over",
     "sub_ball",
+    "out_innings",
+    "out_over",
+    "out_ball",
 ]
+_POSITION_MEANS_CACHE: dict[tuple, dict[str, float]] = {}
+_POSITION_MEANS_CACHE_LIMIT = 4096
 
 
 def _slow_slot(s_runs: int, s_balls: int, ns_runs: int, ns_balls: int):
@@ -138,7 +143,7 @@ def load_squads(raw_dir: str | Path) -> pd.DataFrame:
             for player in team_players:
                 key = (match_id, team, player)
                 if key not in entries:
-                    entries[key] = (np.nan, np.nan, np.nan)
+                    entries[key] = (np.nan, np.nan, np.nan, np.nan, np.nan, np.nan)
 
         for sub_innings, innings in enumerate(payload.get("innings", []), 1):
             if sub_innings > 2:
@@ -152,23 +157,33 @@ def load_squads(raw_dir: str | Path) -> pd.DataFrame:
                     sub_ball = bi + 1
                     replacements = delivery.get("replacements", {}).get("match", [])
                     for replacement in replacements:
-                        player = replacement.get("in")
                         team = replacement.get("team")
-                        if player is None or team is None:
+                        if team is None:
                             continue
-                        key = (match_id, team, player)
-                        sub_time = (sub_innings, sub_over, sub_ball)
-                        current = entries.get(key)
-                        if (
-                            current is None
-                            or pd.isna(current[0])
-                            or sub_time < current
-                        ):
-                            entries[key] = sub_time
+
+                        player_in = replacement.get("in")
+                        if player_in is not None:
+                            sub_time = (sub_innings, sub_over, sub_ball)
+                            key = (match_id, team, player_in)
+                            current = entries.get(key)
+                            if current is None:
+                                entries[key] = sub_time + (np.nan, np.nan, np.nan)
+                            elif pd.isna(current[0]) or sub_time < current[:3]:
+                                entries[key] = sub_time + current[3:]
+
+                        player_out = replacement.get("out")
+                        if player_out is not None:
+                            out_time = (sub_innings, sub_over, sub_ball)
+                            key = (match_id, team, player_out)
+                            current = entries.get(key)
+                            if current is None:
+                                entries[key] = (np.nan, np.nan, np.nan) + out_time
+                            elif pd.isna(current[3]) or out_time < current[3:]:
+                                entries[key] = current[:3] + out_time
 
     records = [
-        (match_id, team, player, *sub_time)
-        for (match_id, team, player), sub_time in entries.items()
+        (match_id, team, player, *entry)
+        for (match_id, team, player), entry in entries.items()
     ]
     return pd.DataFrame(records, columns=_SQUAD_COLUMNS)
 
@@ -229,11 +244,22 @@ def side(
 
     batter_eff = np.asarray(m.batter_effect(players), dtype=float)
 
-    train_mask = df["season"].isin(seasons) & df["match_id"].ne(match_id)
-    train = df.loc[
-        train_mask, ["match_id", "striker", "non_striker"]
-    ]
-    means = _position_means(train, players)
+    cache_key = (
+        id(df),
+        len(df),
+        str(match_id),
+        tuple(sorted(int(s) for s in seasons)),
+    )
+    means = _POSITION_MEANS_CACHE.get(cache_key)
+    if means is None:
+        train_mask = df["season"].isin(seasons) & df["match_id"].ne(match_id)
+        train = df.loc[
+            train_mask, ["match_id", "striker", "non_striker"]
+        ]
+        means = _position_means(train, players)
+        if len(_POSITION_MEANS_CACHE) > _POSITION_MEANS_CACHE_LIMIT:
+            _POSITION_MEANS_CACHE.clear()
+        _POSITION_MEANS_CACHE[cache_key] = means
     order = sorted(
         range(len(players)),
         key=lambda i: (means.get(players[i], 11.0), players[i]),
@@ -248,15 +274,33 @@ def side(
 
 def _sub_available(squad_row, over: int) -> bool:
     if pd.isna(squad_row.sub_innings):
-        return True
-    sub_innings = int(squad_row.sub_innings)
-    if sub_innings == 1:
-        return True
-    if sub_innings != 2:
+        sub_ok = True
+    else:
+        sub_innings = int(squad_row.sub_innings)
+        if sub_innings == 1:
+            sub_ok = True
+        elif sub_innings != 2:
+            sub_ok = False
+        else:
+            sub_over = int(squad_row.sub_over)
+            sub_ball = int(squad_row.sub_ball)
+            sub_ok = sub_over < over or (sub_over == over and sub_ball == 1)
+    if not sub_ok:
         return False
-    sub_over = int(squad_row.sub_over)
-    sub_ball = int(squad_row.sub_ball)
-    return sub_over < over or (sub_over == over and sub_ball == 1)
+
+    out_innings = getattr(squad_row, "out_innings", np.nan)
+    if pd.isna(out_innings):
+        return True
+    out_innings = int(out_innings)
+    if out_innings == 1:
+        return False
+    if out_innings != 2:
+        return False
+    out_over = int(getattr(squad_row, "out_over", np.nan))
+    out_ball = int(getattr(squad_row, "out_ball", np.nan))
+    if out_over < over or (out_over == over and out_ball == 1):
+        return False
+    return True
 
 
 def context(

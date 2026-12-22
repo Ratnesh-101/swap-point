@@ -134,10 +134,10 @@ def _fit_logit(
         and warm_intercept.shape == (7,)
     )
     clf = LogisticRegression(
-        C=1.0,
+        alpha=1.0,
         solver="lbfgs",
         tol=1e-4,
-        max_iter=200,
+        max_iter=1000,
         warm_start=use_warm,
     )
     if use_warm and len(classes) == 7:
@@ -150,7 +150,9 @@ def _fit_logit(
     except (AttributeError, TypeError, ValueError):
         if not use_warm:
             raise
-        clf = LogisticRegression(C=1.0, solver="lbfgs", tol=1e-4, max_iter=200)
+        clf = LogisticRegression(
+            alpha=1.0, solver="lbfgs", tol=1e-4, max_iter=1000
+        )
         clf.fit(x, y, sample_weight=weight)
 
     fitted_classes = np.asarray(clf.classes_, dtype=np.int64)
@@ -165,6 +167,25 @@ def _fit_logit(
         for i, cls in enumerate(fitted_classes):
             coef[cls] = fitted_coef[i]
             intercept[cls] = fitted_intercept[i]
+    return coef, intercept
+
+
+def _warm_params(
+    warm: Model | None,
+    coef_attr: str,
+    intercept_attr: str,
+    n_features: int,
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+    if warm is None:
+        return None, None
+    coef = getattr(warm, coef_attr, None)
+    intercept = getattr(warm, intercept_attr, None)
+    if coef is None or intercept is None:
+        return None, None
+    coef = np.asarray(coef, dtype=np.float64)
+    intercept = np.asarray(intercept, dtype=np.float64)
+    if coef.shape != (7, n_features) or intercept.shape != (7,):
+        return None, None
     return coef, intercept
 
 
@@ -396,7 +417,13 @@ def _extras(df: pd.DataFrame, weight: np.ndarray) -> dict:
         same_over = (
             next_over.eq(df["over"]).fillna(False).to_numpy(dtype=bool)
         )
-        eligible = wicket_mask & same_over
+        striker_out = (
+            df["player_out"]
+            .astype(str)
+            .eq(df["striker"].astype(str))
+            .to_numpy(dtype=bool)
+        )
+        eligible = wicket_mask & same_over & striker_out
         eligible_weight = float(np.sum(weight[eligible]))
         if eligible_weight > 0.0:
             new_striker = (
@@ -426,6 +453,11 @@ def _extras(df: pd.DataFrame, weight: np.ndarray) -> dict:
 class Model:
     def __init__(self) -> None:
         self.train_seasons: list[int] = []
+        self.stage1_coef_ = np.zeros((7, 42), dtype=np.float64)
+        self.stage1_intercept_ = np.zeros(7, dtype=np.float64)
+        self.stage2_coef_ = np.zeros((7, 42), dtype=np.float64)
+        self.stage2_intercept_ = np.zeros(7, dtype=np.float64)
+        self.stage2_season_coefs = np.empty((0, 7), dtype=np.float64)
         self.coef_ = np.zeros((7, 42), dtype=np.float64)
         self.intercept_ = np.zeros(7, dtype=np.float64)
         self.season_coefs = np.empty((0, 7), dtype=np.float64)
@@ -434,8 +466,11 @@ class Model:
         self.var_resid = np.zeros(2, dtype=np.float64)
         self.extras: dict = {}
 
-    def probs(
+    def _stage_probs(
         self,
+        coef: np.ndarray,
+        intercept: np.ndarray,
+        season_coefs: np.ndarray,
         over: np.ndarray,
         balls_faced: np.ndarray,
         rrr: np.ndarray,
@@ -459,12 +494,35 @@ class Model:
             len(self.train_seasons),
             self.variant,
         )
-        logits = x @ self.coef_.T + self.intercept_
+        logits = x @ coef.T + intercept
         if len(self.train_seasons):
             logits += season_coef_for(
-                int(season), self.train_seasons, self.season_coefs
+                int(season), self.train_seasons, season_coefs
             )[None, :]
         return _softmax(logits)
+
+    def probs(
+        self,
+        over: np.ndarray,
+        balls_faced: np.ndarray,
+        rrr: np.ndarray,
+        wkts: np.ndarray,
+        season: int,
+        batter_eff: np.ndarray,
+        match_eff: np.ndarray,
+    ) -> np.ndarray:
+        return self._stage_probs(
+            self.coef_,
+            self.intercept_,
+            self.season_coefs,
+            over,
+            balls_faced,
+            rrr,
+            wkts,
+            season,
+            batter_eff,
+            match_eff,
+        )
 
     def batter_effect(self, names: list[str]) -> np.ndarray:
         result = np.zeros((len(names), 2), dtype=np.float64)
@@ -494,7 +552,10 @@ class Model:
             batter_eff = zeros
         else:
             batter_eff = self.batter_effect(df["striker"])
-        probabilities = self.probs(
+        probabilities = self._stage_probs(
+            self.stage2_coef_,
+            self.stage2_intercept_,
+            self.stage2_season_coefs,
             df["over"].to_numpy(dtype=np.int64),
             df["batter_balls"].to_numpy(dtype=np.int64),
             df["rrr"].to_numpy(dtype=np.float64),
@@ -527,12 +588,17 @@ def fit(
     if match_weights is None:
         row_weight = np.ones(len(selected), dtype=np.float64)
     else:
-        row_weight = (
-            selected["match_id"]
-            .map(match_weights)
-            .fillna(1.0)
-            .to_numpy(dtype=np.float64)
-        )
+        weights = {
+            str(key): float(value) for key, value in match_weights.items()
+        }
+        match_ids = selected["match_id"].astype(str)
+        missing = sorted(set(match_ids.unique()) - set(weights))
+        if missing:
+            raise ValueError(
+                "match_weights missing entries for training matches: "
+                f"{missing[:10]}"
+            )
+        row_weight = match_ids.map(weights).to_numpy(dtype=np.float64)
     keep = row_weight > 0
     selected = selected.loc[keep].copy()
     selected["_sample_weight"] = row_weight[keep]
@@ -562,21 +628,18 @@ def fit(
         variant,
     )
 
-    warm_coef = None
-    warm_intercept = None
-    if warm is not None:
-        candidate_coef = np.asarray(warm.coef_, dtype=np.float64)
-        candidate_intercept = np.asarray(warm.intercept_, dtype=np.float64)
-        if (
-            candidate_coef.shape == (7, x.shape[1])
-            and candidate_intercept.shape == (7,)
-        ):
-            warm_coef = candidate_coef
-            warm_intercept = candidate_intercept
-
-    coef1, intercept1 = _fit_logit(
-        x, y, weight, warm_coef, warm_intercept
+    n_features = x.shape[1]
+    warm1_coef, warm1_intercept = _warm_params(
+        warm, "stage1_coef_", "stage1_intercept_", n_features
     )
+    warm2_coef, warm2_intercept = _warm_params(
+        warm, "stage2_coef_", "stage2_intercept_", n_features
+    )
+    warm3_coef, warm3_intercept = _warm_params(
+        warm, "coef_", "intercept_", n_features
+    )
+
+    coef1, intercept1 = _fit_logit(x, y, weight, warm1_coef, warm1_intercept)
     p1 = _softmax(x @ coef1.T + intercept1)
     actual_runs = _RUNS[y]
     actual_wicket = (y == 6).astype(np.float64)
@@ -595,9 +658,7 @@ def fit(
     if variant != "no_start_no_batter":
         x[:, batter_start : batter_start + 2] = batter_train
 
-    coef2, intercept2 = _fit_logit(
-        x, y, weight, warm_coef, warm_intercept
-    )
+    coef2, intercept2 = _fit_logit(x, y, weight, warm2_coef, warm2_intercept)
     p2 = _softmax(x @ coef2.T + intercept2)
     r2 = np.column_stack(
         [actual_runs - p2 @ _RUNS, actual_wicket - p2[:, 6]]
@@ -607,15 +668,23 @@ def fit(
     x[:, match_start : match_start + 2] = match_train
 
     final_coef, final_intercept = _fit_logit(
-        x, y, weight, warm_coef, warm_intercept
+        x, y, weight, warm3_coef, warm3_intercept
     )
 
+    n_seasons = len(train_seasons)
     model = Model()
     model.train_seasons = train_seasons
+    model.stage1_coef_ = coef1
+    model.stage1_intercept_ = intercept1
+    model.stage2_coef_ = coef2
+    model.stage2_intercept_ = intercept2
+    model.stage2_season_coefs = coef2[
+        :, _SEASON_START : _SEASON_START + n_seasons
+    ].T.copy()
     model.coef_ = final_coef
     model.intercept_ = final_intercept
     model.season_coefs = final_coef[
-        :, _SEASON_START : _SEASON_START + len(train_seasons)
+        :, _SEASON_START : _SEASON_START + n_seasons
     ].T.copy()
     model.variant = variant
     model.batter = batter_full
