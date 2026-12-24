@@ -620,7 +620,7 @@ function renderCoach(data) {
       ' (baseline), margin ' + fmt3(gateA.brier_margin) + '.',
     'Gate B is marked ' + (gateB.pass ? 'PASS' : 'FAIL') + ': ' + num(gateB.shown) + ' of ' + num(gateB.innings) +
       ' innings shown (rate ' + pct(gateB.rate) + ' versus ' + pct(gateB.needed) + ' needed).',
-    'Until both gates pass, treat every win-percentage number in this app as a rough model output with known calibration problems — not as a precise fact.'
+    'The calculator uses the simple baseline model, not the failed one. Its numbers are still estimates, and "one more out" is not a measured cost of swapping.'
   ]);
 }
 

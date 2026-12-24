@@ -1427,3 +1427,14 @@ textarea::placeholder {
     color: #222222 !important;
   }
 }
+
+@media print {
+  @page { size: A4 portrait; margin: 9mm; }
+  #section-coach-card { font-size: 9pt !important; line-height: 1.3 !important; padding: 0 !important; margin: 0 !important; }
+  #section-coach-card h2 { font-size: 16pt !important; margin: 0 0 4px !important; }
+  #section-coach-card h3 { font-size: 10pt !important; margin: 4px 0 !important; }
+  #section-coach-card p, #section-coach-card li, #section-coach-card ul { font-size: 9pt !important; line-height: 1.3 !important; margin-top: 2px !important; margin-bottom: 2px !important; }
+  #section-coach-card .coach-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; margin: 4px 0 !important; }
+  #section-coach-card .card-panel { padding: 7px !important; min-height: 0 !important; }
+  #section-coach-card .card-fails { grid-column: 1 / -1 !important; }
+}
