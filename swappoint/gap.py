@@ -379,7 +379,7 @@ def _price_sets(price_sets, n_stuck):
     return psets
 
 
-def bootstrap(stuck, new, price_sets, n=2000, seed=None, same_wickets=False):
+def bootstrap(stuck, new, price_sets, n=2000, seed=None, same_wickets=False, matches=None):
     """90% intervals for G, P, D, stuck_mean, new_mean, breakeven from n whole-match
     resamples; resample i uses price_sets[i % len(price_sets)], all from the same resamples."""
     psets = _price_sets(price_sets, len(stuck))
@@ -393,6 +393,8 @@ def bootstrap(stuck, new, price_sets, n=2000, seed=None, same_wickets=False):
     n_m = new['match_id'].astype(str).to_numpy() if len(new) else np.zeros(0, dtype=object)
     mids = (pd.unique(np.concatenate([s_m, n_m]))
             if (s_m.size or n_m.size) else np.zeros(0, dtype=object))
+    if matches is not None:
+        mids = np.asarray(matches, dtype=object)
     if mids.size == 0 or n <= 0:
         return {k: nan_pair for k in keys}
     midx = pd.Index(mids)
