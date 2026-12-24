@@ -1,0 +1,112 @@
+[
+  {
+    "id": "1082592",
+    "date": "2017-04-06",
+    "teams": "Rising Pune Supergiant vs Mumbai Indians",
+    "venue": "Maharashtra Cricket Association Stadium, Pune",
+    "over": 13,
+    "runs_needed": 80,
+    "balls_left": 48,
+    "wickets_lost": 2,
+    "batter": "SPD Smith",
+    "batter_runs": 28,
+    "batter_balls": 26,
+    "partner": "BA Stokes",
+    "baseline_win": 0.618,
+    "after": {
+      "batter_more_runs": 56,
+      "batter_more_balls": 28,
+      "batter_out": false,
+      "chase_won": true,
+      "final_text": "SPD Smith was 28 off 26 at the start of over 13 with 80 needed from 48 balls; they added 56 runs off 28 balls and finished not out; the chase reached the target."
+    }
+  },
+  {
+    "id": "1136565",
+    "date": "2018-04-10",
+    "teams": "Chennai Super Kings vs Kolkata Knight Riders",
+    "venue": "MA Chidambaram Stadium",
+    "over": 12,
+    "runs_needed": 103,
+    "balls_left": 54,
+    "wickets_lost": 2,
+    "batter": "MS Dhoni",
+    "batter_runs": 5,
+    "batter_balls": 10,
+    "partner": "SK Raina",
+    "baseline_win": 0.336,
+    "after": {
+      "batter_more_runs": 20,
+      "batter_more_balls": 18,
+      "batter_out": true,
+      "chase_won": true,
+      "final_text": "MS Dhoni was 5 off 10 at the start of over 12 with 103 needed from 54 balls; they added 20 runs off 18 balls and finished out; the chase reached the target."
+    }
+  },
+  {
+    "id": "1175359",
+    "date": "2019-03-25",
+    "teams": "Rajasthan Royals vs Kings XI Punjab",
+    "venue": "Sawai Mansingh Stadium, Jaipur",
+    "over": 15,
+    "runs_needed": 67,
+    "balls_left": 36,
+    "wickets_lost": 2,
+    "batter": "SV Samson",
+    "batter_runs": 16,
+    "batter_balls": 17,
+    "partner": "SPD Smith",
+    "baseline_win": 0.637,
+    "after": {
+      "batter_more_runs": 14,
+      "batter_more_balls": 8,
+      "batter_out": true,
+      "chase_won": false,
+      "final_text": "SV Samson was 16 off 17 at the start of over 15 with 67 needed from 36 balls; they added 14 runs off 8 balls and finished out; the chase ended 15 runs short."
+    }
+  },
+  {
+    "id": "1254104",
+    "date": "2021-09-19",
+    "teams": "Mumbai Indians vs Chennai Super Kings",
+    "venue": "Dubai International Cricket Stadium",
+    "over": 12,
+    "runs_needed": 82,
+    "balls_left": 54,
+    "wickets_lost": 4,
+    "batter": "SS Tiwary",
+    "batter_runs": 17,
+    "batter_balls": 16,
+    "partner": "KA Pollard",
+    "baseline_win": 0.399,
+    "after": {
+      "batter_more_runs": 33,
+      "batter_more_balls": 24,
+      "batter_out": false,
+      "chase_won": false,
+      "final_text": "SS Tiwary was 17 off 16 at the start of over 12 with 82 needed from 54 balls; they added 33 runs off 24 balls and finished not out; the chase ended 21 runs short."
+    }
+  },
+  {
+    "id": "1216492",
+    "date": "2020-09-19",
+    "teams": "Chennai Super Kings vs Mumbai Indians",
+    "venue": "Sheikh Zayed Stadium, Abu Dhabi",
+    "over": 12,
+    "runs_needed": 82,
+    "balls_left": 54,
+    "wickets_lost": 2,
+    "batter": "F du Plessis",
+    "batter_runs": 26,
+    "batter_balls": 25,
+    "partner": "AT Rayudu",
+    "baseline_win": 0.678,
+    "after": {
+      "batter_more_runs": 32,
+      "batter_more_balls": 19,
+      "batter_out": false,
+      "chase_won": true,
+      "final_text": "F du Plessis was 26 off 25 at the start of over 12 with 82 needed from 54 balls; they added 32 runs off 19 balls and finished not out; the chase reached the target."
+    }
+  }
+]

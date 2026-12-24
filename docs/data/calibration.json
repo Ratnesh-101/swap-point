@@ -1,0 +1,34 @@
+{
+  "bins": [
+    {
+      "predicted": 0.014449886155453943,
+      "actual": 0.0377816996728412,
+      "baseline_predicted": 0.05460395777090932,
+      "baseline_actual": 0.05182306592513746
+    },
+    {
+      "predicted": 0.18458448760226429,
+      "actual": 0.2811812768460076,
+      "baseline_predicted": 0.2744263286411218,
+      "baseline_actual": 0.2777270254888495
+    },
+    {
+      "predicted": 0.5413708767736678,
+      "actual": 0.6080687708450597,
+      "baseline_predicted": 0.5906423688892835,
+      "baseline_actual": 0.5957411953971811
+    },
+    {
+      "predicted": 0.8583335074993597,
+      "actual": 0.818795230314969,
+      "baseline_predicted": 0.8252988461665212,
+      "baseline_actual": 0.8433223723556731
+    },
+    {
+      "predicted": 0.9925775341992814,
+      "actual": 0.9949734716835407,
+      "baseline_predicted": 0.956276400906235,
+      "baseline_actual": 0.9719907776816537
+    }
+  ]
+}

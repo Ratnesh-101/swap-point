@@ -1,0 +1,23 @@
+{
+  "matches": 1185,
+  "innings_eligible": 945,
+  "decision_points": 4121,
+  "gate_a": {
+    "brier_model": 0.12437112421945914,
+    "brier_base": 0.12656582139115885,
+    "cal5_model": 0.04568842735365751,
+    "cal5_base": 0.00898492487177341,
+    "limit": 0.04,
+    "brier_margin": 0.005,
+    "pass": false
+  },
+  "gate_b": {
+    "shown": 0,
+    "innings": 945,
+    "rate": 0.0,
+    "needed": 0.05,
+    "pass": false
+  },
+  "max_gain_pts": 0.4649999999999998,
+  "median_gain_pts": -5.982500000000002
+}
