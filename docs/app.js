@@ -255,7 +255,7 @@ function renderCaptainResult(mode) {
 
   const asked = mode === 'keep'
     ? 'You asked about <strong>keeping the current batter</strong>.'
-    : 'You asked about <strong>swapping in the partner</strong>. Both buttons reveal the same honest side-by-side.';
+    : 'You asked about <strong>swapping in a new batter</strong>. Both buttons reveal the same honest side-by-side.';
 
   const keptCard = `
     <article class="future-card future-kept${mode === 'keep' ? ' future-focus' : ''}">
@@ -275,7 +275,7 @@ function renderCaptainResult(mode) {
 
   const swapCard = `
     <article class="future-card future-swapped${mode === 'swap' ? ' future-focus' : ''}">
-      <h4>Future B — swap to ${esc(m.partner)} <span class="future-tag tag-unreal">this never happened in this match</span></h4>
+      <h4>Future B — bring in a new batter for ${esc(m.batter)} <span class="future-tag tag-unreal">this never happened in this match</span></h4>
       <p>The swap did not happen here, so there is no match outcome to show for it — only historical rates from other matches.</p>
       <h5>Historical rates for a new batter's first 10 balls (other matches, not this one)</h5>
       <ul>
@@ -285,13 +285,6 @@ function renderCaptainResult(mode) {
 
   box.innerHTML = `
     <p class="result-asked">${asked}</p>
-    <h4>What actually happened in this match</h4>
-    <ul class="result-facts">
-      <li>${esc(a.final_text)}</li>
-      <li>${esc(m.batter)} finished with ${num(a.batter_more_runs)} more runs off ${num(a.batter_more_balls)} more balls.</li>
-      <li>${a.batter_out ? 'The batter got out.' : 'The batter was not out.'}</li>
-      <li>The chase ${a.chase_won ? 'was won.' : 'fell short.'}</li>
-    </ul>
     <h4>The two futures we can honestly show</h4>
     <div class="futures-grid">
       ${keptCard}
@@ -387,6 +380,12 @@ function updateCalc() {
   if (!data || !data.grid) return;
   const grid = data.grid;
 
+  if (['calc-runs', 'calc-balls', 'calc-wickets'].some(function (id) { return String(inputValue(id)).trim() === ''; })) {
+    setText('calc-win-now', 'Enter runs needed, balls left and outs down.');
+    ['calc-win-swap', 'calc-win-diff', 'calc-batter-status'].forEach(function (id) { setText(id, ''); });
+    return;
+  }
+
   const issues = [];
   const runs = parseGridValue(inputValue('calc-runs'), grid.runs, 'Runs', issues);
   const balls = parseGridValue(inputValue('calc-balls'), grid.balls, 'Balls', issues);
@@ -396,7 +395,6 @@ function updateCalc() {
 
   const winNow = gridWin(grid, runs, balls, wkts);
   const lastWicket = grid.wkts[grid.wkts.length - 1];
-  const allOuts = lastWicket + 1;
   const winSwap = wkts < lastWicket ? gridWin(grid, runs, balls, wkts + 1) : 0;
   const diff = toPct(winSwap) - toPct(winNow);
 
@@ -405,7 +403,7 @@ function updateCalc() {
 
   let diffText = 'Cost of one more out: ' + (diff >= 0 ? '+' : '') + fmt1(diff) + ' points.';
   if (wkts >= lastWicket) {
-    diffText += ' All ' + allOuts + ' outs are used, so there is no next batter to bring in — the swap win chance is shown as 0%.';
+    diffText += ' With ' + lastWicket + ' outs already down, one more out ends the innings, so that win chance is shown as 0%.';
   }
   setText('calc-win-diff', diffText);
   setText('calc-batter-status', batterStatusText(batterRuns, batterBalls));

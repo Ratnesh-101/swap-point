@@ -75,7 +75,7 @@ The run also produced descriptive artifacts in `docs/data/`. They describe what 
 
 **Simulation.** Paired Monte Carlo simulations compare the swap policy against keeping the set batter on the same simulated match states, and match-level bootstrap resampling supplies the uncertainty used in Gate B. Simulation counts and the full configuration are recorded in `GATE.md` and `PREREGISTRATION.md`.
 
-**IPL Impact Player era (2023 onwards).** From 2023, the IPL Impact Player rule changes which substitutions are possible. 2023+ is reported with its own noise level, and an audit rule frozen on data up to and including 2022 is scored once on 2023+.
+**IPL Impact Player era (2023 onwards).** From 2023, the IPL Impact Player rule changes which substitutions are possible. 2023+ is reported with its own noise level. The planned audit (one rule frozen on data up to 2022, scored once on 2023+) was not run, because the gates failed.
 
 ## Validation
 
@@ -176,14 +176,15 @@ Full stages (outputs under `data/out/gate_run`; the gate report is written to `G
 ```bash
 python -m swappoint.run --stage gate
 python -m swappoint.run --stage null
-python -m swappoint.report_gate
+python -m swappoint.report_gate   # needs the null runs
+python make_gate_md.py             # real-data results only; produced the committed GATE.md
 ```
 
-Parallel workers are selected with `--jobs` (default `1`, max `3`). `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` are set automatically, and runs are resumable per season/rep, so an interrupted run can be resumed by re-running the same command.
+Parallel workers are selected with `--jobs` (default `1`, max `2`). `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` are set automatically, and runs are resumable per season/rep, so an interrupted run can be resumed by re-running the same command.
 
 ## How to reproduce
 
-After completing Setup and downloading the data, run the full gate pipeline from the repository root with:
+After completing Setup and downloading the data, run the full gate pipeline from the repository root with (the null stage takes days; the committed `GATE.md` comes from the gate stage plus `make_gate_md.py`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\run_gate.ps1
