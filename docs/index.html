@@ -1,169 +1,127 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Swap Point — the pinch-hit decision in an IPL chase</title>
-  <meta name="description" content="You're the captain: keep your batter, or spend an out on a pinch-hit swap? A broadcast-style explainer with a chase calculator and an honest audit of its own model.">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap Point: is a new batter worth an out?</title>
+<meta name="description" content="In T20 cricket, pulling a slow batter costs an out. How many extra runs must the new batter score to repay it?">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
 
-  <div id="fetch-error" class="error-banner" role="alert" hidden></div>
+<noscript><p class="wrap error">This page needs JavaScript to show the study results.</p></noscript>
 
-  <header class="site-header">
-    <p class="kicker">GAMEDAY DECISION DESK &middot; IPL CHASES</p>
-    <h1 class="site-title">SWAP POINT</h1>
-    <p class="site-sub">In baseball terms: pinch-hitting for a batter who's scuffling. One extra sting &mdash; here, making the swap also costs your team an out.</p>
-    <nav class="quick-nav" aria-label="Quick navigation">
-      <a href="#section-captain">Captain's call</a>
-      <a href="#section-calculator">Calculator</a>
-      <a href="#section-audit">The failed test</a>
-      <a href="#section-coach-card">Coach card</a>
-    </nav>
-  </header>
+<main id="main">
+  <p id="load-error" class="wrap error" role="alert" hidden>The data did not load. Please refresh the page.</p>
 
-  <main id="main">
+  <section class="hero" aria-labelledby="headline">
+    <div class="wrap">
+      <p class="name">Swap Point</p>
+      <h1 id="headline" aria-live="polite"></h1>
+      <p class="lead">In T20 cricket, a team can pull a slow (“stuck”) batter and send in a new one. It’s like pinch-hitting, except it costs one of the team’s 10 outs, called wickets.</p>
+    </div>
+    <div class="field">
+      <div class="wrap"><div id="pitch" class="pitch"></div></div>
+    </div>
+    <div class="wrap">
+      <p id="caption" class="caption"></p>
+      <p id="plain" class="support"></p>
+      <p id="support" class="support"></p>
+    </div>
+  </section>
 
-    <details class="primer">
-      <summary>New to cricket? A quick translation for baseball fans.</summary>
-      <ul>
-        <li>One team bats and tries to score <strong>runs</strong>; the other team pitches (cricket says <em>bowls</em>) and fields.</li>
-        <li>A batting turn ends after <strong>120 legal pitches</strong> (called <em>balls</em>) or when <strong>10 batters are out</strong> (called <em>wickets</em>).</li>
-        <li>The team batting second is <strong>chasing</strong>: it must pass the other team's total before the pitches or the outs run out.</li>
-      </ul>
+  <section class="wrap captain" aria-labelledby="h-captain">
+    <h2 id="h-captain">You’re the captain</h2>
+    <div class="cols">
+      <div>
+        <p class="score"><span id="c-need"></span> <span id="c-balls"></span></p>
+        <p id="c-story"></p>
+      </div>
+      <div>
+        <div id="outs" class="outs" role="img"></div>
+        <p id="outs-text" class="outs-text"></p>
+        <div class="choices" role="group" aria-label="Your call">
+          <button type="button" data-call="keep" aria-pressed="false">Keep</button>
+          <button type="button" data-call="swap" aria-pressed="false">Swap</button>
+        </div>
+      </div>
+    </div>
+    <div id="reveal" class="reveal" aria-live="polite"></div>
+  </section>
+
+  <section class="tint" aria-labelledby="h-calc">
+    <div class="wrap">
+      <h2 id="h-calc">Work out the price</h2>
+      <form id="calc" novalidate>
+        <p class="sentence">
+          <span class="nb"><label for="balls">With</label><input id="balls" type="number" inputmode="numeric" min="12" max="60" value="54">balls left</span>
+          <span class="nb"><label for="down">and</label><input id="down" type="number" inputmode="numeric" min="1" max="5" value="2">outs used,</span>
+        </p>
+        <p id="calc-error" class="error" role="alert" hidden></p>
+        <output id="calc-out" for="balls down"></output>
+      </form>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="h-evidence">
+    <h2 id="h-evidence">Same test, two leagues</h2>
+    <div id="evidence"></div>
+    <p class="caption">Gap: new minus stuck batters, next 12 balls. Price: rest of the innings.</p>
+    <p class="caption">We already knew which way the IPL result pointed. Big Bash was the fresh test.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="h-timing">
+    <h2 id="h-timing">Does timing matter?</h2>
+    <p class="support">Exploratory: chosen after we saw the main result.</p>
+    <p id="timing-text" class="caption"></p>
+    <div id="timing"></div>
+    <details>
+      <summary>See the numbers for each period</summary>
+      <div id="timing-numbers"></div>
     </details>
+  </section>
 
-    <section id="section-captain" aria-labelledby="captain-heading">
-      <h2 id="captain-heading">You're the captain</h2>
-      <p class="section-intro">Five real pauses from IPL games &mdash; India's top pro league &mdash; each a moment when the team batting second, trying to overtake a target, was still genuinely in the game. We picked them for variety of outcome: some of these close finishes ended in a win, some in a loss. At each pause, keep your current hitter &mdash; or spend an out to pinch-hit a fresh one.</p>
+  <section class="wrap" aria-labelledby="h-card">
+    <div class="card-head">
+      <h2 id="h-card">Coach card</h2>
+      <button type="button" id="print">Print</button>
+    </div>
+    <div class="card">
+      <p class="card-title">Extra runs a new batter must add</p>
+      <table>
+        <thead id="card-head"></thead>
+        <tbody id="card-body"></tbody>
+      </table>
+      <p id="card-five" class="card-note"></p>
+      <p id="card-gap" class="card-note"></p>
+      <p class="card-note">Estimates from past IPL games, not advice. Small differences between boxes are noise. A dash means too few games.</p>
+    </div>
+  </section>
 
-      <div id="captain-tabs" class="tabs" role="group" aria-label="Pick a match pause"></div>
+  <section class="wrap wrong" aria-labelledby="h-wrong">
+    <h2 id="h-wrong">What we got wrong</h2>
+    <p>Our first model failed two tests we set in advance, so we don’t use its advice. This version asks a smaller question that we can check.</p>
+    <details>
+      <summary>See the failed tests</summary>
+      <p>Its win chances were off by <span id="g-cal"></span> points on average, against a limit of <span id="g-limit"></span>. And <span id="g-shown"></span> of <span id="g-innings"></span> innings showed the gain we required. <a href="https://github.com/Ratnesh-101/swap-point/blob/main/GATE.md">Full test results</a></p>
+    </details>
+  </section>
+</main>
 
-      <div id="captain-stage" class="stage match-card" aria-live="polite"></div>
-
-      <div class="choices" role="group" aria-label="Your call">
-        <button id="btn-keep" type="button" class="btn-choice btn-keep">Keep Batter</button>
-        <button id="btn-swap" type="button" class="btn-choice btn-swap">Swap (Pinch-Hit)</button>
-      </div>
-
-      <div id="captain-result" class="result" aria-live="polite"></div>
-    </section>
-
-    <section id="section-calculator" aria-labelledby="calc-heading">
-      <h2 id="calc-heading">Chase calculator</h2>
-      <p class="section-intro">Punch in any late-game situation. The simple model, fit on past IPL chases, estimates your chance of finishing the chase with the outs you have now, and your chance after spending one more out. Alongside the two estimates, it checks whether the current batter's start meets the slow-start definition.</p>
-
-      <div class="calc-controls">
-        <div class="field">
-          <label for="calc-runs">Runs needed</label>
-          <input id="calc-runs" name="calc-runs" type="number" min="1" max="150" value="60" step="1">
-        </div>
-        <div class="field">
-          <label for="calc-balls">Balls left</label>
-          <input id="calc-balls" name="calc-balls" type="number" min="1" max="60" value="36" step="1">
-        </div>
-        <div class="field">
-          <label for="calc-wickets">Outs / wickets down</label>
-          <input id="calc-wickets" name="calc-wickets" type="number" min="0" max="9" value="3" step="1">
-        </div>
-        <div class="field">
-          <label for="calc-batter-runs">Current batter runs</label>
-          <input id="calc-batter-runs" name="calc-batter-runs" type="number" min="0" max="200" value="18" step="1">
-        </div>
-        <div class="field">
-          <label for="calc-batter-balls">Current batter balls faced</label>
-          <input id="calc-batter-balls" name="calc-batter-balls" type="number" min="0" max="120" value="20" step="1">
-        </div>
-      </div>
-
-      <p id="calc-clamp-note" class="clamp-note" hidden></p>
-
-      <p class="no-verdict-note"><strong>There is no verdict here.</strong> The tool never recommends Swap, Keep, or &ldquo;too close to call.&rdquo; It shows both estimates and leaves the decision entirely to you.</p>
-
-      <div class="calc-grid" aria-live="polite">
-        <div id="calc-win-now" class="calc-card"></div>
-        <div id="calc-win-swap" class="calc-card"></div>
-        <div id="calc-win-diff" class="calc-card"></div>
-        <div id="calc-batter-status" class="calc-card"></div>
-      </div>
-    </section>
-
-    <section id="section-audit" aria-labelledby="audit-heading">
-      <h2 id="audit-heading">We tested it. Our model failed its own test.</h2>
-      <p class="section-intro">Before showing you any estimates, we graded our model on games it had never seen, against two pass/fail honesty gates. It did not pass. We could have shown only the flattering numbers &mdash; we didn't. The report card is below.</p>
-
-      <div id="audit-stats" class="audit-stats"></div>
-
-      <h3>Calibration: do the model's claims match reality?</h3>
-      <div id="calibration-chart" class="chart-wrap" aria-label="Calibration chart"></div>
-      <p class="chart-caption">Each mark pairs a claimed chance with how often that outcome actually happened. An honest model's marks sit along the diagonal.</p>
-
-      <h3>The two gates, in plain words</h3>
-      <div class="table-wrap">
-        <table class="gate-table">
-          <caption>Graded on games the model never saw</caption>
-          <thead>
-            <tr>
-              <th scope="col">Gate</th>
-              <th scope="col">What we asked, in plain words</th>
-              <th scope="col">Measured vs threshold</th>
-              <th scope="col">Result</th>
-            </tr>
-          </thead>
-          <tbody id="gate-table-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="section-coach-card" class="coach-card" aria-labelledby="coach-heading">
-      <div class="coach-head">
-        <h2 id="coach-heading">Coach Card</h2>
-        <button id="btn-print-card" type="button" class="btn-print">Print Coach Card</button>
-      </div>
-      <p class="section-intro">The whole project on one card: what the data establishes, what it only suggests, and what it can't say. Print it and argue with it.</p>
-
-      <div class="coach-grid">
-        <div class="card-panel card-known">
-          <span class="panel-badge">KNOWN</span>
-          <h3>Verified in the logs</h3>
-          <p>Statements we can check directly in the ball-by-ball IPL records &mdash; no modeling required.</p>
-          <ul id="coach-known" class="coach-list"></ul>
-        </div>
-        <div class="card-panel card-suggestive">
-          <span class="panel-badge">SUGGESTIVE</span>
-          <h3>Hinted at, not proven</h3>
-          <p>Patterns that show up in our sample and survived basic checks, but haven't been tested on fresh data.</p>
-          <ul id="coach-suggestive" class="coach-list"></ul>
-        </div>
-        <div class="card-panel card-unknown">
-          <span class="panel-badge">UNKNOWN</span>
-          <h3>This data can't answer</h3>
-          <p>Questions the records can't settle, no matter how we slice them.</p>
-          <ul id="coach-unknown" class="coach-list"></ul>
-        </div>
-        <div class="card-panel card-fails">
-          <h3>Where this fails</h3>
-          <ul id="coach-fails" class="coach-list">
-            <li>The estimates are averages from a limited set of IPL chases; unusual situations rest on thin evidence.</li>
-            <li>It can't replay history &mdash; it makes no counterfactual claims about real games.</li>
-            <li>The swap model failed its tests, so there is no swap or keep answer.</li>
-            <li>It covers IPL matches only; nothing here speaks to other leagues or formats.</li>
-          </ul>
-        </div>
-      </div>
-
-      <p class="card-cite">Slow starts by hitters are a documented finding of prior research, not ours &mdash; <a href="https://www.cs.columbia.edu/~misra/set-batter-2026.pdf" target="_blank" rel="noopener">read that paper</a>. Match data: <a href="https://cricsheet.org/" target="_blank" rel="noopener">Cricsheet</a> under the <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC Attribution License</a>.</p>
-    </section>
-
-  </main>
-
-  <footer class="site-footer">
-    <p class="footer-note">Swap Point is a static, educational demo built on past IPL games. It shows estimates only &mdash; no predictions, no causal claims, no counterfactual history, and nothing about play outside the IPL.</p>
-    <p class="footer-credit">Contains information from <a href="https://cricsheet.org/" target="_blank" rel="noopener">Cricsheet</a> which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC Attribution License</a>.</p>
-    <p class="footer-cite">Slow starts were documented by prior research &mdash; <a href="https://www.cs.columbia.edu/~misra/set-batter-2026.pdf" target="_blank" rel="noopener">read the paper</a>.</p>
-  </footer>
+<footer class="wrap" aria-labelledby="h-limits">
+  <h2 id="h-limits">Limits and credits</h2>
+  <ul>
+    <li>This is a comparison, not proof of cause.</li>
+    <li>Matched batters may still differ in skill.</li>
+    <li>Most new batters came in after an out, not a swap.</li>
+    <li>We counted 12 balls. A new batter may score more later, and the price covers the rest of the innings.</li>
+    <li id="limit-since" hidden>Since 2023 the IPL gap is smaller, and its range includes zero. It still falls short of the price.</li>
+  </ul>
+  <p>Contains information from <a href="https://cricsheet.org/">Cricsheet</a> which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution License</a>. Slow starts: <a href="https://www.cs.columbia.edu/~misra/set-batter-2026.pdf">earlier research</a>.</p>
+</footer>
 </body>
 </html>
