@@ -1,38 +1,19 @@
-/* STUB DATA. placeholder:true prints every study number as "00".
-   The numbers below only position marks on screen. They are not results. */
-const DATA = {
-  placeholder: true,
-  outcome: "C",
-  headline: {
-    A: "In similar situations, new batters did not usually make back the price of the wicket.",
-    B: "In similar situations, new batters outscored stuck batters by more than the estimated price of the wicket.",
-    C: "Too close to call: the gap and the price cannot be told apart."
-  },
-  // Hero. breakEven = stuck batters' runs + price. made = new batters' runs. Same 12-ball window.
-  breakEven: { v: 60, lo: 52, hi: 68 },
-  made: { A: { v: 30, lo: 24, hi: 36 }, B: { v: 80, lo: 73, hi: 87 }, C: { v: 60, lo: 48, hi: 72 } },
-  // Evidence. gap = new minus stuck, and it can be negative.
-  tick: 20,
-  leagues: [
-    { name: "IPL, India", price: { v: 30, lo: 24, hi: 36 },
-      gap: { A: { v: -8, lo: -16, hi: 0 }, B: { v: 52, lo: 44, hi: 60 }, C: { v: 30, lo: 18, hi: 42 } } },
-    { name: "Big Bash, Australia", price: { v: 30, lo: 20, hi: 40 },
-      gap: { A: { v: -6, lo: -20, hi: 8 }, B: { v: 50, lo: 36, hi: 64 }, C: { v: 32, lo: 14, hi: 50 } } }
-  ],
-  card: {
-    balls: [60, 48, 36, 24, 12],
-    outs: [1, 2, 3, 4, 5],
-    price: () => ({ v: 0, lo: 0, hi: 0 })
-  },
-  captain: { coveredPer100: 0 }
+const HEADLINES = {
+  A: "In similar situations, new batters did not usually make back the price of the wicket.",
+  B: "In similar situations, new batters outscored stuck batters by more than the estimated price of the wicket.",
+  C: "Too close to call: the gap and the price cannot be told apart."
 };
-/* Real match facts, from docs/data/captain.json, id 1136565 */
-const MATCH = { need: 103, balls: 54, outs: 2, over: 12, runs: 5, faced: 10, more: 20, moreBalls: 18 };
+const TOO_FEW = "Too few games to estimate a price here.";
+const CAPTAIN_ID = "1136565";
+let DATA, MATCH;
 
 const $ = s => document.querySelector(s);
-const num = n => DATA.placeholder ? "00" : String(Math.round(n));
-const range = d => `${num(d.lo)} to ${num(d.hi)}`;
-let outcome = DATA.outcome;
+const minus = s => s.replace(/^-(?=0(\.0)?$)/, "").replace("-", "\u2212");
+const num = n => minus(n.toFixed(1));
+const whole = n => minus(String(Math.round(n)));
+const range = (d, f = num) => `${f(d.lo)} to ${f(d.hi)}`;
+const runs = (n, f = num) => `${f(n)} ${f(n) === "1" ? "run" : "runs"}`;
+const priceAt = (balls, down) => DATA.grid[`${balls}-${down}`];
 
 const hatch = (id, bg, fg) => `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
   <rect width="8" height="8" fill="${bg}"/><rect width="3" height="8" fill="${fg}"/></pattern></defs>`;
@@ -45,7 +26,7 @@ const scale = ([lo, hi], x0, x1) => v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
 
 function drawPitch() {
   const el = $("#pitch"), W = el.clientWidth, H = el.clientHeight;
-  const small = W < 600, p = DATA.breakEven, g = DATA.made[outcome];
+  const small = W < 600, { breakEven: p, made: g } = DATA.leagues[0];
   const top = small ? 66 : 76, h = small ? 116 : 144, bot = top + h;
   const x = scale(domain([p, g]), small ? 46 : 110, W);
   const px = x(p.v), gx = x(g.v), lane = top + h * .4, bar = top + h * .8, bat = Math.min(small ? 128 : 260, gx - 8), t = small ? 10 : 18, big = small ? "big small" : "big";
@@ -85,8 +66,14 @@ function drawPitch() {
   m.style.transform = `translateX(${gx}px)`;
 }
 
+const ticksFor = ([lo, hi], W) => {
+  const step = [1, 2, 5, 10, 20, 50].find(s => (hi - lo) / s <= (W < 500 ? 4 : 8)) || 100, out = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(t || 0);
+  return out;
+};
+
 function drawEvidence() {
-  const el = $("#evidence"), L = DATA.leagues.map(l => ({ name: l.name, p: l.price, g: l.gap[outcome] }));
+  const el = $("#evidence"), L = DATA.leagues.map(l => ({ name: l.name, p: l.price, g: l.gap }));
   const key = { p: `<svg class="key" viewBox="0 0 24 20" aria-hidden="true">${hatch("k", "#fff", "#8a978f")}<rect x="2" width="20" height="20" fill="url(#k)"/><path d="M12 0V20" stroke="#10231a" stroke-width="4"/></svg>`,
     g: `<svg class="key" viewBox="0 0 24 20" aria-hidden="true"><path d="M1 10H23" stroke="#94131a" stroke-width="4"/><circle cx="12" cy="10" r="6" fill="#94131a"/></svg>` };
   el.innerHTML = L.map(({ name, p, g }) => `<div class="league"><div><h3>${name}</h3><ul>
@@ -96,10 +83,10 @@ function drawEvidence() {
     `<div class="league axis-row"><div></div><div data-plot></div></div>`;
   const plots = el.querySelectorAll("[data-plot]"), W = plots[0].clientWidth;
   const dom = domain(L.flatMap(l => [l.p, l.g])), x = scale(dom, 12, W - 12), ticks = [];
-  for (let t = Math.ceil(dom[0] / DATA.tick) * DATA.tick; t <= dom[1]; t += DATA.tick) ticks.push(t);
+  ticks.push(...ticksFor(dom, W));
   plots.forEach((d, i) => {
     if (i === plots.length - 1) {
-      d.innerHTML = `<svg height="56" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${t ? num(t) : 0}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">${W < 500 ? "Runs, over the next 12 balls" : "Gap: new batters minus stuck batters, runs over the next 12 balls"}</text></svg>`;
+      d.innerHTML = `<svg height="56" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">${W < 500 ? "Runs, over the next 12 balls" : "Gap: new batters minus stuck batters, runs over the next 12 balls"}</text></svg>`;
       return;
     }
     const { name, p, g } = L[i];
@@ -113,6 +100,35 @@ function drawEvidence() {
   });
 }
 
+function drawTiming() {
+  const el = $("#timing"), L = DATA.exploratory.leagues;
+  el.innerHTML = L.map(l => `<div class="league"><div><h3>${l.name}</h3><ul>${l.groups.map(g =>
+    `<li><span>Overs ${g.overs.replace("-", " to ")}: ${num(g.D.v)}</span></li>`).join("")}</ul></div><div data-plot></div></div>`).join("") +
+    `<div class="league axis-row"><div></div><div data-plot></div></div>`;
+  const plots = el.querySelectorAll("[data-plot]"), W = plots[0].clientWidth;
+  const dom = domain([{ lo: 0, hi: 1 }, ...L.flatMap(l => l.groups.map(g => g.D))]), x = scale(dom, 12, W - 12), ticks = ticksFor(dom, W);
+  plots.forEach((d, i) => {
+    if (i === plots.length - 1) {
+      d.innerHTML = `<svg height="80" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">Gap minus price, runs</text><text x="${W / 2}" y="70" text-anchor="middle">Below zero: not covered</text></svg>`;
+      return;
+    }
+    const { name, groups } = L[i];
+    d.innerHTML = `<svg height="96" role="img" aria-label="${name}: ${groups.map(g => `overs ${g.overs}, ${num(g.D.v)}`).join("; ")}">
+      ${ticks.map(t => `<path d="M${x(t)} 0V96" stroke="${t ? "#c3cec7" : "#10231a"}" stroke-width="${t ? 1 : 3}"/>`).join("")}
+      ${groups.map((g, j) => { const y = 16 + j * 32; return `<path d="M${x(g.D.lo)} ${y}H${x(g.D.hi)}M${x(g.D.lo)} ${y - 8}v16M${x(g.D.hi)} ${y - 8}v16" stroke="#94131a" stroke-width="4"/><circle cx="${x(g.D.v)}" cy="${y}" r="8" fill="#94131a" stroke="#fff" stroke-width="2"/>`; }).join("")}</svg>`;
+  });
+  $("#timing-numbers").innerHTML = L.map(l => `<h3>${l.name}</h3><ul>${l.groups.map(g =>
+    `<li>Overs ${g.overs.replace("-", " to ")}: price ${num(g.price.v)} (${range(g.price)}), gap ${num(g.gap.v)} (${range(g.gap)}), gap minus price ${num(g.D.v)} (${range(g.D)}), ${g.stuck_cases} stuck cases</li>`).join("")}</ul>`).join("");
+}
+
+function timingText() {
+  const e = DATA.exploratory, out = [];
+  if (e.price_falls_late) out.push("In the IPL, the price of an out was lower late in the chase.");
+  if (e.all_short) out.push("In every period, in both leagues, new batters fell short of the price.");
+  if (e.covered.length) out.push(`Exploratory only: the gap was above the price in ${e.covered.join("; ")}.`);
+  $("#timing-text").textContent = out.join(" ");
+}
+
 function drawOuts(used) {
   const el = $("#outs");
   if (!el.innerHTML) el.innerHTML = `<svg viewBox="0 0 430 52" aria-hidden="true">${Array.from({ length: 10 }, (_, i) =>
@@ -122,59 +138,99 @@ function drawOuts(used) {
   $("#outs-text").textContent = `${used} of 10 outs used`;
 }
 
+const ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const last = name => name.split(" ").pop();
+
 function choose(call) {
   document.querySelectorAll("[data-call]").forEach(b => b.setAttribute("aria-pressed", b.dataset.call === call));
-  const swap = call === "swap", m = MATCH, p = DATA.card.price(m.balls, m.outs);
-  drawOuts(m.outs + swap);
-  $("#reveal").innerHTML = `<div><p class="figure">Price here: ${num(p.v)} extra runs</p>
-    <p>90% range ${range(p)}. Across all matched situations, a new batter outscored a stuck one by the price ${num(DATA.captain.coveredPer100)} times in 100.</p></div>
-    <p>${swap ? "You spent a third out." : "You saved the out."} In the real match, Chennai kept Dhoni, who added ${m.more} from ${m.moreBalls} balls. Chennai won. Nobody can know how a swap would have gone.</p>`;
+  const swap = call === "swap", m = MATCH, p = priceAt(m.balls_left, m.wickets_lost);
+  drawOuts(m.wickets_lost + swap);
+  const price = p ? `<p class="figure">Price here: ${runs(p.v, whole).replace(" ", " extra ")}</p>
+    <p>90% range ${range(p, whole)}. Across all matched situations, a new batter outscored a stuck one by the price ${whole(DATA.coveredPer100)} times in 100.</p>`
+    : `<p class="figure">${TOO_FEW}</p>`;
+  $("#reveal").innerHTML = `<div>${price}</div>
+    <p>${swap ? `You spent a ${ORDINAL[m.wickets_lost + 1]} out.` : "You saved the out."} In the real match, ${m.team} kept ${last(m.batter)}, who added ${m.after.batter_more_runs} from ${m.after.batter_more_balls} balls. ${m.team} ${m.after.chase_won ? "won" : "lost"}. Nobody can know how a swap would have gone.</p>`;
 }
 
-const LIMITS = { balls: [6, 60, "Balls left"], down: [0, 8, "Outs used"] };
 const nearest = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 function calculate() {
-  const v = {}, bad = [];
-  for (const [id, [lo, hi, name]] of Object.entries(LIMITS)) {
-    const el = $("#" + id), n = el.value === "" ? NaN : Number(el.value), ok = Number.isInteger(n) && n >= lo && n <= hi;
+  const v = {}, bad = [], names = { balls: "Balls left", down: "Outs used" };
+  for (const [id, name] of Object.entries(names)) {
+    const el = $("#" + id), n = el.value === "" ? NaN : Number(el.value), ok = Number.isInteger(n) && n >= 0;
     el.setAttribute("aria-invalid", !ok);
-    ok ? v[id] = n : bad.push(`${name} must be a whole number from ${lo} to ${hi}.`);
+    ok ? v[id] = n : bad.push(`${name} must be a whole number.`);
   }
   $("#calc-error").hidden = !bad.length;
   $("#calc-error").textContent = bad.join(" ");
   $("#calc-out").hidden = !!bad.length;
   document.querySelectorAll("td.here").forEach(c => c.classList.remove("here"));
   if (bad.length) return;
-  const p = DATA.card.price(v.balls, v.down), b = nearest(DATA.card.balls, v.balls), o = nearest(DATA.card.outs, v.down);
-  $("#calc-out").innerHTML = `<span class="figure">a new batter must score about ${num(p.v)} more runs than the current one.</span> 90% range ${range(p)}. Your closest box is outlined on the coach card below.`;
+  const p = priceAt(v.balls, v.down);
+  if (!p) { $("#calc-out").innerHTML = `<span class="figure">${TOO_FEW}</span>`; return; }
+  const b = nearest(DATA.card.balls, v.balls), o = nearest(DATA.card.outs, v.down);
+  $("#calc-out").innerHTML = `<span class="figure">a new batter must score about ${runs(p.v, whole).replace(" ", " more ")} than the current one.</span> 90% range ${range(p, whole)}. Your closest box is outlined on the coach card below.`;
   document.querySelector(`td[data-k="${b}-${o}"]`).classList.add("here");
 }
 
 function drawCard() {
-  const { balls, outs, price } = DATA.card;
+  const { balls, outs, cells } = DATA.card;
   $("#card-head").innerHTML = `<tr><th scope="col" rowspan="2">Balls left</th><th scope="colgroup" colspan="${outs.length}">Wickets down (outs used)</th></tr><tr>${outs.map(o => `<th scope="col">${o}</th>`).join("")}</tr>`;
-  $("#card-body").innerHTML = balls.map(b => `<tr><th scope="row">${b}</th>${outs.map(o => `<td data-k="${b}-${o}">${num(price(b, o).v)}</td>`).join("")}</tr>`).join("");
+  $("#card-body").innerHTML = balls.map(b => `<tr><th scope="row">${b}</th>${outs.map(o => {
+    const c = cells[`${b}-${o}`];
+    return `<td data-k="${b}-${o}">${c ? whole(c.v) : "\u2013"}</td>`;
+  }).join("")}</tr>`).join("");
 }
 
 function finding() {
-  const { price: p, gap } = DATA.leagues[0], g = gap[outcome];
-  $("#headline").textContent = DATA.headline[outcome];
-  $("#support").textContent = `Gap between new and stuck batters: ${num(g.v)} runs (${range(g)}). Price of the out: ${num(p.v)} runs (${range(p)}).`;
+  const { price: p, gap: g } = DATA.leagues[0];
+  $("#headline").textContent = HEADLINES[DATA.outcome];
+  $("#support").textContent = `Gap between new and stuck batters: ${runs(g.v)} (${range(g)}). Price of the out: ${runs(p.v)} (${range(p)}).`;
+  $("#plain").textContent = DATA.fewer_runs ? "New batters scored fewer runs than the stuck batters they were compared with." : "";
   drawPitch();
   drawEvidence();
+  timingText();
+  drawTiming();
 }
 
-$("#c-need").textContent = `Need ${MATCH.need} runs`;
-$("#c-balls").textContent = `from ${MATCH.balls} balls`;
-$("#c-story").textContent = `Chennai v Kolkata, 10 April 2018, over ${MATCH.over}. MS Dhoni has ${MATCH.runs} runs from ${MATCH.faced} balls. Keep Dhoni in, or spend an out on someone new?`;
-drawOuts(MATCH.outs);
-drawCard();
-calculate();
-finding();
-$("#outcome").addEventListener("change", e => { outcome = e.target.value; finding(); });
-document.querySelectorAll("[data-call]").forEach(b => b.addEventListener("click", () => choose(b.dataset.call)));
-$("#calc").addEventListener("input", calculate);
-$("#calc").addEventListener("submit", e => e.preventDefault());
-$("#print").addEventListener("click", () => print());
-let w = innerWidth;
-addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; drawPitch(); drawEvidence(); } });
+async function load(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(url);
+  return r.json();
+}
+
+async function start() {
+  let summary;
+  try {
+    const [study, matches, gates] = await Promise.all(["data/study2.json", "data/captain.json", "data/summary.json"].map(load));
+    DATA = study; summary = gates;
+    MATCH = matches.find(m => m.id === CAPTAIN_ID);
+    MATCH.team = MATCH.teams.split(" vs ")[0].split(" ")[0];
+  } catch {
+    $("#load-error").hidden = false;
+    document.querySelectorAll(".hero, .captain, .tint, section[aria-labelledby=h-evidence], section[aria-labelledby=h-timing], section[aria-labelledby=h-card]").forEach(e => e.hidden = true);
+    $("#print").disabled = true;
+    return;
+  }
+  const m = MATCH, other = m.teams.split(" vs ")[1].split(" ")[0];
+  const date = new Date(m.date + "T12:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  $("#c-need").textContent = `Need ${m.runs_needed} runs`;
+  $("#c-balls").textContent = `from ${m.balls_left} balls`;
+  $("#c-story").textContent = `${m.team} v ${other}, ${date}, over ${m.over}. ${m.batter} has ${m.batter_runs} runs from ${m.batter_balls} balls. Keep ${last(m.batter)} in, or spend an out on someone new?`;
+  document.querySelectorAll("[data-call]").forEach(b => b.textContent = `${b.dataset.call === "keep" ? "Keep" : "Swap"} ${last(m.batter)}`);
+  $("#g-cal").textContent = (summary.gate_a.cal5_model * 100).toFixed(1);
+  $("#g-limit").textContent = Math.round(summary.gate_a.limit * 100);
+  $("#g-shown").textContent = summary.gate_b.shown;
+  $("#g-innings").textContent = summary.gate_b.innings;
+  $("#limit-since").hidden = !DATA.since2023_smaller;
+  drawOuts(m.wickets_lost);
+  drawCard();
+  calculate();
+  finding();
+  document.querySelectorAll("[data-call]").forEach(b => b.addEventListener("click", () => choose(b.dataset.call)));
+  $("#calc").addEventListener("input", calculate);
+  $("#calc").addEventListener("submit", e => e.preventDefault());
+  $("#print").addEventListener("click", () => print());
+  let w = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; drawPitch(); drawEvidence(); drawTiming(); } });
+}
+start();

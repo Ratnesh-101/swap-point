@@ -38,10 +38,6 @@ input:focus-visible{outline-offset:0}
 .skip{position:absolute;left:-99rem;z-index:3;background:var(--paper);padding:var(--s1) var(--s2)}
 .skip:focus{left:0}
 
-.mock{position:sticky;top:0;z-index:2;display:flex;gap:var(--s2);align-items:center;justify-content:space-between;
-  padding:.375rem max(1.25rem,(100% - 70rem)/2);background:var(--paper);border-bottom:3px dashed var(--ball);
-  color:var(--ball);font-size:var(--t-small);font-weight:700;line-height:1.25}
-.mock select{font:inherit;color:inherit;background:var(--paper);border:2px solid;padding:.25rem;min-height:2.25rem}
 
 .hero{padding-top:var(--s3)}
 .name{font-size:var(--t-lead);font-weight:700;line-height:1.2;margin-bottom:var(--s2)}
@@ -112,12 +108,14 @@ tbody tr{border-bottom:1px solid var(--ink)}
 td{font:750 var(--t-num)/1 var(--display);text-align:center;padding:.75rem .25rem}
 td.here{outline:4px solid var(--ball);outline-offset:-4px}
 .card-note{margin-top:var(--s2)}
-.card-mock{display:none}
 
 .wrong p,footer p{max-width:58ch}
 details{margin-top:var(--s2)}
 summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:.2em;padding-block:.75rem}
 footer{padding-bottom:var(--s5)}
+[hidden]{display:none!important}
+#timing-numbers h3{margin:var(--s2) 0 var(--s1);font:750 var(--t-lead)/1.2 var(--display)}
+#timing-numbers ul{max-width:58ch;margin:0;padding-left:1.25rem}
 footer p,footer ul{margin-top:var(--s2)}
 footer ul{padding-left:1.25rem;margin-bottom:0}
 
@@ -142,11 +140,10 @@ footer ul{padding-left:1.25rem;margin-bottom:0}
 @media print{
   :root{--ink:#000;--t-lead:1.375rem;--t-num:2.5rem;--t-h1:3.5rem}
   body{color:#000}
-  .mock,.skip,.hero,.captain,.tint,.wrong,footer,section[aria-labelledby=h-evidence],#print{display:none!important}
+  .skip,.hero,.captain,.tint,.wrong,footer,section[aria-labelledby=h-evidence],section[aria-labelledby=h-timing],.error,#print{display:none!important}
   section.wrap{margin:0;width:100%}
   .card-head h2{font-size:var(--t-h1)}
   .card-title,th{font-size:var(--t-lead)}
   td{padding-block:2.1rem;font-size:var(--t-h1)}
   td.here{outline:0}
-  .card-mock{display:block;margin-top:var(--s2);font-weight:700;border:2px dashed #000;padding:var(--s1) var(--s2)}
 }

@@ -1,22 +1,28 @@
 # Swap Point
 
-When a captain sends in a pinch-hitter mid-chase, does it help? Swap Point doesn't guess: we fit a ball-by-ball model and simulator, then audit them honestly against pre-registered gates.
+**New batters did not usually make back the price of the wicket.**
 
-## Features
+In T20 cricket a team can "retire" a slow batter mid-innings and send in a new one. The old batter cannot return, and it costs one of the team's 10 outs. Think of pinch-hitting that also costs an out.
 
-- **Captain's call** — Keep vs Pinch-Hit swap replayed across 5 real IPL chases: what happened, plus historical slow-vs-new batter rates with selection-bias warnings.
-- **Chase calculator** — win-probability estimates with and without the swap cost. No verdict; you decide.
-- **Honest model audit** — calibration chart and Gate A/B table over 1,185 IPL matches, 945 chases, 4,121 decision moments.
-- **Printable Coach Card** — separates known, suggestive, and unknown.
+## Finding
 
-## Audit results
+Over the next 12 balls, an out was worth about 8.5 runs (90% range 6.9 to 10.3) in India's IPL. New batters scored 1.9 runs fewer than the stuck batters they were compared with. Australia's Big Bash, tested once on fresh data, agreed: price 8.7, gap minus 2.7.
 
-- **Gate A: FAIL** — 5-bin calibration error 4.6 pts (limit 4.0); logistic baseline 0.9 pts; Brier 0.1244 vs 0.1266.
-- **Gate B: FAIL** — 0 of 945 chases (0.0%; needs 5%); max +0.46 pts, median -6.0 pts. No swap/keep/too-close verdict.
-- Slow batters (10+ balls, SR <120) score 1.47 runs/ball over their next 12 (n=4,801) vs 1.23 for new batters' first 10 (n=3,337). Prior work: https://www.cs.columbia.edu/~misra/set-batter-2026.pdf
+## What a coach gets
 
-## Impact
+- A price in extra runs for the situation in front of them
+- A one-page card by balls left and outs used
+- A real match to try the call on
 
-Shows analysts how a plausible simulator can fail a calibration check. Analysts get a calibrated logistic baseline (0.9-pt error) and a pre-registered validation template.
+## How we kept it honest
 
-Built on Cricsheet data (ODC Attribution License).
+Definitions and headline wording were fixed before modelling. Our first model failed two tests set in advance, and the site says so.
+
+## Limits
+
+A comparison, not proof of cause. New batters usually arrive after a real out. We counted only 12 balls.
+
+Live: https://ratnesh-101.github.io/swap-point/
+Code: https://github.com/Ratnesh-101/swap-point
+
+Data: Cricsheet, ODC Attribution License.

@@ -13,19 +13,11 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<!-- MOCK ONLY: delete this strip when real numbers land -->
-<div class="mock">
-  <p>Layout mock: placeholder numbers, not results</p>
-  <label><span class="vh">Headline</span>
-    <select id="outcome">
-      <option value="C">Preview: too close</option>
-      <option value="A">Preview: fell short</option>
-      <option value="B">Preview: beat it</option>
-    </select>
-  </label>
-</div>
+<noscript><p class="wrap error">This page needs JavaScript to show the study results.</p></noscript>
 
 <main id="main">
+  <p id="load-error" class="wrap error" role="alert" hidden>The data did not load. Please refresh the page.</p>
+
   <section class="hero" aria-labelledby="headline">
     <div class="wrap">
       <p class="name">Swap Point</p>
@@ -38,6 +30,7 @@
     <div class="wrap">
       <p class="caption">A run counts when the bat reaches the white line. Here, that line is break-even: what stuck batters scored, plus the price of the out. Stripes and the red bar show 90% ranges.</p>
       <p id="support" class="support"></p>
+      <p id="plain" class="support"></p>
     </div>
   </section>
 
@@ -52,8 +45,8 @@
         <div id="outs" class="outs" role="img"></div>
         <p id="outs-text" class="outs-text"></p>
         <div class="choices" role="group" aria-label="Your call">
-          <button type="button" data-call="keep" aria-pressed="false">Keep Dhoni</button>
-          <button type="button" data-call="swap" aria-pressed="false">Swap Dhoni</button>
+          <button type="button" data-call="keep" aria-pressed="false">Keep</button>
+          <button type="button" data-call="swap" aria-pressed="false">Swap</button>
         </div>
       </div>
     </div>
@@ -65,8 +58,8 @@
       <h2 id="h-calc">Work out the price</h2>
       <form id="calc" novalidate>
         <p class="sentence">
-          <span class="nb"><label for="balls">With</label><input id="balls" type="number" inputmode="numeric" min="6" max="60" value="54">balls left</span>
-          <span class="nb"><label for="down">and</label><input id="down" type="number" inputmode="numeric" min="0" max="8" value="2">outs used,</span>
+          <span class="nb"><label for="balls">With</label><input id="balls" type="number" inputmode="numeric" min="12" max="60" value="54">balls left</span>
+          <span class="nb"><label for="down">and</label><input id="down" type="number" inputmode="numeric" min="1" max="5" value="2">outs used,</span>
         </p>
         <p id="calc-error" class="error" role="alert" hidden></p>
         <output id="calc-out" for="balls down"></output>
@@ -77,6 +70,18 @@
   <section class="wrap" aria-labelledby="h-evidence">
     <h2 id="h-evidence">Same test, two leagues</h2>
     <div id="evidence"></div>
+    <p class="caption">We already knew which way the IPL result pointed. Big Bash was the fresh test.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="h-timing">
+    <h2 id="h-timing">Does timing matter?</h2>
+    <p class="support">Exploratory: chosen after we saw the main result.</p>
+    <p id="timing-text" class="caption"></p>
+    <div id="timing"></div>
+    <details>
+      <summary>See the numbers for each period</summary>
+      <div id="timing-numbers"></div>
+    </details>
   </section>
 
   <section class="wrap" aria-labelledby="h-card">
@@ -90,8 +95,7 @@
         <thead id="card-head"></thead>
         <tbody id="card-body"></tbody>
       </table>
-      <p class="card-note">Estimates from past IPL games, not advice.</p>
-      <p class="card-mock">Layout mock: placeholder numbers, not results</p>
+      <p class="card-note">Estimates from past IPL games, not advice. Small differences between boxes are noise. A dash means too few games.</p>
     </div>
   </section>
 
@@ -100,7 +104,7 @@
     <p>Our first model failed two tests we set in advance, so we don’t use its advice. This version asks a smaller question that we can check.</p>
     <details>
       <summary>See the failed tests</summary>
-      <p>Its win chances were off by 4.6 points on average, against a limit of 4. And 0 of 945 innings showed the gain we required. <a href="https://github.com/Ratnesh-101/swap-point/blob/main/GATE.md">Full test results</a></p>
+      <p>Its win chances were off by <span id="g-cal"></span> points on average, against a limit of <span id="g-limit"></span>. And <span id="g-shown"></span> of <span id="g-innings"></span> innings showed the gain we required. <a href="https://github.com/Ratnesh-101/swap-point/blob/main/GATE.md">Full test results</a></p>
     </details>
   </section>
 </main>
@@ -111,6 +115,8 @@
     <li>This is a comparison, not proof of cause.</li>
     <li>Matched batters may still differ in skill.</li>
     <li>Most new batters came in after an out, not a swap.</li>
+    <li>We counted 12 balls. A new batter may score more later, and the price covers the rest of the innings.</li>
+    <li id="limit-since" hidden>Since 2023 the IPL gap is smaller, and its range includes zero. It still falls short of the price.</li>
   </ul>
   <p>Contains information from <a href="https://cricsheet.org/">Cricsheet</a> which is made available under the <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution License</a>. Slow starts: <a href="https://www.cs.columbia.edu/~misra/set-batter-2026.pdf">earlier research</a>.</p>
 </footer>
