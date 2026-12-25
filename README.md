@@ -10,14 +10,14 @@ Live site: https://ratnesh-101.github.io/swap-point/
 
 ## Result
 
-Runs over the next 12 balls, with 90% ranges.
+Runs, with 90% ranges.
 
 | | IPL, India | Big Bash, Australia (fresh test) |
 |---|---|---|
 | Price of the out | 8.5 (6.9 to 10.3) | 8.7 (7.1 to 10.8) |
-| Stuck batters scored | 11.7 | 11.7 |
-| New batters scored | 9.8 | 8.9 |
-| Gap, new minus stuck | −1.9 (−2.3 to −1.5) | −2.7 (−3.3 to −2.1) |
+| Stuck batters scored, next 12 balls | 11.7 | 11.7 |
+| New batters scored, next 12 balls | 9.8 | 8.9 |
+| Gap, new minus stuck, next 12 balls | −1.9 (−2.3 to −1.5) | −2.7 (−3.3 to −2.1) |
 
 A new batter's lead over a stuck one covered the price in 22 of 100 IPL pairs and 18 of 100 Big Bash pairs.
 
@@ -28,7 +28,7 @@ We already knew which way the IPL result pointed. Big Bash was the fresh test: t
 - **Stuck batter:** 10 or more balls faced, scoring below 120 runs per 100 balls, at the start of an over from 11 to 19.
 - **New batter:** first ball faced in overs 11 to 19.
 - **Matching:** same over, similar required run rate, and one more wicket down for the new batter, which is what a replacement would face.
-- **Price:** the fewest extra runs that restore the win chance lost by one more wicket, from a small model in which win chance always falls with more runs needed, fewer balls left or more wickets lost. Predicted one season at a time, its calibration error was 0.3 points on IPL and, applied unchanged, 3.2 on Big Bash (pass mark: 4 or less).
+- **Price:** the fewest extra runs that restore the win chance lost by one more wicket, from a small model in which win chance always falls with more runs needed, fewer balls left or more wickets lost. Predicted one season at a time, its calibration error was 0.3 points on IPL and, applied unchanged, 3.2 on Big Bash (pass mark: 4 or less). Its Brier score was slightly worse than the simple linear model's in both leagues (IPL 0.1298 v 0.1289, Big Bash 0.1168 v 0.1122), within the limit set in advance.
 - **Checks:** ranges come from resampling whole matches. Shuffling the stuck and new labels removes the gap. Refitting the price on Big Bash lowers it from 8.7 to 5.8, with the same verdict.
 
 The definitions, pass marks and headline wording were fixed in [STUDY2.md](STUDY2.md) before this modelling.
@@ -42,7 +42,7 @@ The definitions, pass marks and headline wording were fixed in [STUDY2.md](STUDY
 - Most new batters came in after an out, not a swap.
 - We counted 12 balls. A new batter may score more later, and the price covers the rest of the innings.
 - Since 2023 the IPL gap is smaller, and its range includes zero. It still falls short of the price.
-- Prices are shown only for 1 to 5 outs used and 12 to 60 balls left. The fit is unreliable beyond that. A coach card box needs 50 IPL matches behind it.
+- Prices are shown only for 1 to 5 outs used and 12 to 60 balls left. The fit is unreliable beyond that. A price needs 50 IPL matches behind it, on the coach card and in the calculator.
 - Nothing here extends beyond these two leagues.
 
 ## What we got wrong

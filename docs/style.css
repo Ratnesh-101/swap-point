@@ -46,7 +46,7 @@ h1{max-width:30ch}
 .field{margin-top:var(--s3);color:#fff;
   background:repeating-linear-gradient(90deg,var(--grass) 0 5rem,var(--grass-2) 5rem 10rem)}
 .pitch{height:18.5rem}
-.caption,.support{max-width:58ch;margin-top:var(--s2)}
+.caption,.support{max-width:54ch;margin-top:var(--s2)}
 .support{font-weight:700;margin-top:var(--s1)}
 
 svg{display:block;width:100%;overflow:visible}
@@ -114,6 +114,7 @@ details{margin-top:var(--s2)}
 summary{cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:.2em;padding-block:.75rem}
 footer{padding-bottom:var(--s5)}
 [hidden]{display:none!important}
+#timing{margin-top:var(--s3)}
 #timing-numbers h3{margin:var(--s2) 0 var(--s1);font:750 var(--t-lead)/1.2 var(--display)}
 #timing-numbers ul{max-width:58ch;margin:0;padding-left:1.25rem}
 footer p,footer ul{margin-top:var(--s2)}
@@ -144,6 +145,6 @@ footer ul{padding-left:1.25rem;margin-bottom:0}
   section.wrap{margin:0;width:100%}
   .card-head h2{font-size:var(--t-h1)}
   .card-title,th{font-size:var(--t-lead)}
-  td{padding-block:2.1rem;font-size:var(--t-h1)}
+  td{padding-block:1.4rem;font-size:var(--t-h1)}
   td.here{outline:0}
 }

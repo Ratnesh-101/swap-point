@@ -86,7 +86,7 @@ function drawEvidence() {
   ticks.push(...ticksFor(dom, W));
   plots.forEach((d, i) => {
     if (i === plots.length - 1) {
-      d.innerHTML = `<svg height="56" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">${W < 500 ? "Runs, over the next 12 balls" : "Gap: new batters minus stuck batters, runs over the next 12 balls"}</text></svg>`;
+      d.innerHTML = `<svg height="56" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">Runs</text></svg>`;
       return;
     }
     const { name, p, g } = L[i];
@@ -109,7 +109,7 @@ function drawTiming() {
   const dom = domain([{ lo: 0, hi: 1 }, ...L.flatMap(l => l.groups.map(g => g.D))]), x = scale(dom, 12, W - 12), ticks = ticksFor(dom, W);
   plots.forEach((d, i) => {
     if (i === plots.length - 1) {
-      d.innerHTML = `<svg height="80" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">Gap minus price, runs</text><text x="${W / 2}" y="70" text-anchor="middle">Below zero: not covered</text></svg>`;
+      d.innerHTML = `<svg height="80" aria-hidden="true">${ticks.map(t => `<text x="${x(t)}" y="16" text-anchor="middle">${whole(t)}</text>`).join("")}<text x="${W / 2}" y="46" text-anchor="middle">Gap minus price, runs</text><text x="${W / 2}" y="70" text-anchor="middle">Zero would mean the price was covered.</text></svg>`;
       return;
     }
     const { name, groups } = L[i];
@@ -123,7 +123,8 @@ function drawTiming() {
 
 function timingText() {
   const e = DATA.exploratory, out = [];
-  if (e.price_falls_late) out.push("In the IPL, the price of an out was lower late in the chase.");
+  const late = e.price_falls_late;
+  if (late.ipl) out.push(`${late.bbl ? "In both leagues" : "In the IPL"}, the price of an out was lower late in the chase.`);
   if (e.all_short) out.push("In every period, in both leagues, new batters fell short of the price.");
   if (e.covered.length) out.push(`Exploratory only: the gap was above the price in ${e.covered.join("; ")}.`);
   $("#timing-text").textContent = out.join(" ");
@@ -146,13 +147,12 @@ function choose(call) {
   const swap = call === "swap", m = MATCH, p = priceAt(m.balls_left, m.wickets_lost);
   drawOuts(m.wickets_lost + swap);
   const price = p ? `<p class="figure">Price here: ${runs(p.v, whole).replace(" ", " extra ")}</p>
-    <p>90% range ${range(p, whole)}. Across all matched situations, a new batter outscored a stuck one by the price ${whole(DATA.coveredPer100)} times in 100.</p>`
+    <p>90% range ${range(p, whole)}. Across all matched situations, a new batter beat a stuck one by at least the price in ${whole(DATA.coveredPer100)} of 100 pairings.</p>`
     : `<p class="figure">${TOO_FEW}</p>`;
   $("#reveal").innerHTML = `<div>${price}</div>
     <p>${swap ? `You spent a ${ORDINAL[m.wickets_lost + 1]} out.` : "You saved the out."} In the real match, ${m.team} kept ${last(m.batter)}, who added ${m.after.batter_more_runs} from ${m.after.batter_more_balls} balls. ${m.team} ${m.after.chase_won ? "won" : "lost"}. Nobody can know how a swap would have gone.</p>`;
 }
 
-const nearest = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 function calculate() {
   const v = {}, bad = [], names = { balls: "Balls left", down: "Outs used" };
   for (const [id, name] of Object.entries(names)) {
@@ -167,13 +167,16 @@ function calculate() {
   if (bad.length) return;
   const p = priceAt(v.balls, v.down);
   if (!p) { $("#calc-out").innerHTML = `<span class="figure">${TOO_FEW}</span>`; return; }
-  const b = nearest(DATA.card.balls, v.balls), o = nearest(DATA.card.outs, v.down);
-  $("#calc-out").innerHTML = `<span class="figure">a new batter must score about ${runs(p.v, whole).replace(" ", " more ")} than the current one.</span> 90% range ${range(p, whole)}. Your closest box is outlined on the coach card below.`;
-  document.querySelector(`td[data-k="${b}-${o}"]`).classList.add("here");
+  const boxed = DATA.card.balls.includes(v.balls) && DATA.card.outs.includes(v.down);
+  $("#calc-out").innerHTML = `<span class="figure">a new batter must score about ${runs(p.v, whole).replace(" ", " more ")} than the current one.</span> 90% range ${range(p, whole)}.${boxed ? " This box is outlined on the coach card below." : ""}`;
+  if (boxed) document.querySelector(`td[data-k="${v.balls}-${v.down}"]`).classList.add("here");
 }
 
 function drawCard() {
-  const { balls, outs, cells } = DATA.card;
+  const { balls, outs, cells, jumps_at_five, five_widest } = DATA.card, gap = DATA.leagues[0].gap;
+  const fewer = Math.round(-gap.v);
+  $("#card-gap").textContent = gap.hi < 0 ? `In our IPL data, new batters scored about ${fewer} fewer ${fewer === 1 ? "run" : "runs"} than stuck ones over their next 12 balls, not more.` : "";
+  $("#card-five").textContent = jumps_at_five ? `The price jumps at 5 outs used, when most specialist batters are usually out.${five_widest ? " That column is the least certain." : ""}` : "";
   $("#card-head").innerHTML = `<tr><th scope="col" rowspan="2">Balls left</th><th scope="colgroup" colspan="${outs.length}">Wickets down (outs used)</th></tr><tr>${outs.map(o => `<th scope="col">${o}</th>`).join("")}</tr>`;
   $("#card-body").innerHTML = balls.map(b => `<tr><th scope="row">${b}</th>${outs.map(o => {
     const c = cells[`${b}-${o}`];
@@ -181,7 +184,14 @@ function drawCard() {
   }).join("")}</tr>`).join("");
 }
 
+function caption() {
+  const { price, stuck, made, breakEven } = DATA.leagues[0];
+  const sums = Math.abs(Number(stuck.v.toFixed(1)) + Number(price.v.toFixed(1)) - Number(breakEven.v.toFixed(1))) < 0.05;
+  $("#caption").textContent = `Over their next 12 balls, stuck batters scored ${num(stuck.v)} runs. Add ${num(price.v)} to repay the out, and break-even is ${sums ? "" : "about "}${num(breakEven.v)}. New batters scored ${num(made.v)}. Stripes and the red bar show 90% ranges.`;
+}
+
 function finding() {
+  caption();
   const { price: p, gap: g } = DATA.leagues[0];
   $("#headline").textContent = HEADLINES[DATA.outcome];
   $("#support").textContent = `Gap between new and stuck batters: ${runs(g.v)} (${range(g)}). Price of the out: ${runs(p.v)} (${range(p)}).`;

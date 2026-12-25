@@ -6,7 +6,7 @@ In T20 cricket a team can "retire" a slow batter mid-innings and send in a new o
 
 ## Finding
 
-Over the next 12 balls, an out was worth about 8.5 runs (90% range 6.9 to 10.3) in India's IPL. New batters scored 1.9 runs fewer than the stuck batters they were compared with. Australia's Big Bash, tested once on fresh data, agreed: price 8.7, gap minus 2.7.
+In India's IPL, an out was worth about 8.5 runs (90% range 6.9 to 10.3). Over their next 12 balls, new batters scored 1.9 fewer runs than the stuck batters they were compared with. Australia's Big Bash, tested once on fresh data, agreed: price 8.7, and new batters scored 2.7 fewer.
 
 ## What a coach gets
 
